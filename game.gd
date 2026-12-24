@@ -2,6 +2,9 @@ extends Node3D
 
 const COIN_SCENE := preload("res://coin.tscn")
 const FALL_LIMIT_Y := -10.0
+# 리스폰 직후 장애물에 맞지 않는 시간(초).
+const INVINCIBLE_TIME := 1.5
+const BLINK_INTERVAL := 0.1
 
 # 코인이 놓일 위치. 줄을 추가하면 코인이 늘어난다.
 const COIN_POSITIONS: Array[Vector3] = [
@@ -18,6 +21,7 @@ const COIN_POSITIONS: Array[Vector3] = [
 
 var collected := 0
 var fails := 0
+var invincible_left := 0.0
 var elapsed := 0.0
 var cleared := false
 var spawn_point := Vector3.ZERO
@@ -42,7 +46,7 @@ func _ready() -> void:
 
 	# 씬 어디에 놓였든 "hazards" 그룹에 속한 장애물을 모두 연결한다.
 	for hazard in get_tree().get_nodes_in_group("hazards"):
-		hazard.player_hit.connect(_on_player_failed)
+		hazard.player_hit.connect(_on_hazard_hit)
 
 	message_label.hide()
 	_update_hud()
@@ -52,6 +56,12 @@ func _process(delta: float) -> void:
 	if not cleared:
 		elapsed += delta
 		time_label.text = "시간: %.1f초" % elapsed
+
+	if invincible_left > 0.0:
+		invincible_left -= delta
+		# 무적인 동안 캐릭터를 깜빡여서 알려 준다.
+		var blink_off := fmod(invincible_left, BLINK_INTERVAL * 2.0) > BLINK_INTERVAL
+		player.visible = invincible_left <= 0.0 or not blink_off
 
 	if player.global_position.y < FALL_LIMIT_Y:
 		_on_player_failed()
@@ -72,6 +82,13 @@ func _on_coin_collected() -> void:
 		message_label.show()
 
 
+func _on_hazard_hit() -> void:
+	# 무적 시간에는 장애물을 무시한다. (낙하는 무적과 상관없이 항상 리스폰)
+	if invincible_left > 0.0:
+		return
+	_on_player_failed()
+
+
 # 장애물에 닿았거나 맵 밖으로 떨어졌을 때: 시작 지점으로 되돌린다.
 func _on_player_failed() -> void:
 	if not cleared:
@@ -80,6 +97,7 @@ func _on_player_failed() -> void:
 	hit_sound.play()
 	player.global_position = spawn_point
 	player.velocity = Vector3.ZERO
+	invincible_left = INVINCIBLE_TIME
 
 
 func _update_hud() -> void:
