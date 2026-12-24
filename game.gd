@@ -1,8 +1,6 @@
 extends Node3D
 
 const COIN_SCENE := preload("res://coin.tscn")
-const CAMERA_OFFSET := Vector3(0.0, 7.0, 9.0)
-const CAMERA_FOLLOW_SPEED := 8.0
 const FALL_LIMIT_Y := -10.0
 
 # 코인이 놓일 위치. 줄을 추가하면 코인이 늘어난다.
@@ -25,7 +23,6 @@ var cleared := false
 var spawn_point := Vector3.ZERO
 
 @onready var player: CharacterBody3D = $Player
-@onready var camera: Camera3D = $Camera3D
 @onready var coins: Node3D = $Coins
 @onready var coin_label: Label = $HUD/CoinLabel
 @onready var time_label: Label = $HUD/TimeLabel
@@ -47,9 +44,6 @@ func _ready() -> void:
 	for hazard in get_tree().get_nodes_in_group("hazards"):
 		hazard.player_hit.connect(_on_player_failed)
 
-	camera.global_position = player.global_position + CAMERA_OFFSET
-	camera.look_at(player.global_position + Vector3.UP)
-
 	message_label.hide()
 	_update_hud()
 
@@ -61,10 +55,6 @@ func _process(delta: float) -> void:
 
 	if player.global_position.y < FALL_LIMIT_Y:
 		_on_player_failed()
-
-	var target := player.global_position + CAMERA_OFFSET
-	var weight := 1.0 - exp(-CAMERA_FOLLOW_SPEED * delta)
-	camera.global_position = camera.global_position.lerp(target, weight)
 
 
 func _unhandled_input(event: InputEvent) -> void:

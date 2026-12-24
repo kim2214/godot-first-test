@@ -13,9 +13,12 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("ui_accept"):
 		velocity.y = JUMP_VELOCITY
 
-	# 카메라가 -Z 방향을 바라보므로 입력의 위쪽이 곧 -Z(앞)이다.
+	# 입력의 위쪽을 "카메라가 바라보는 방향"으로 맞추기 위해 카메라의 좌우 회전만큼 돌린다.
 	var input := _read_move_input()
 	var direction := Vector3(input.x, 0.0, input.y)
+	var camera := get_viewport().get_camera_3d()
+	if camera:
+		direction = direction.rotated(Vector3.UP, camera.global_rotation.y)
 
 	velocity.x = direction.x * SPEED
 	velocity.z = direction.z * SPEED

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://ct4gqji4i74cc" path="res://player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://moving_platform.tscn" id="3_moving"]
 [ext_resource type="PackedScene" path="res://hazard.tscn" id="4_hazard"]
+[ext_resource type="PackedScene" path="res://camera_rig.tscn" id="6_camera"]
 [ext_resource type="AudioStream" uid="uid://c54lmhaccfgci" path="res://hit.wav" id="5_hit"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
@@ -45,10 +46,6 @@ environment = SubResource("env")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1725284511]
 transform = Transform3D(0.819, -0.469, 0.33, 0, 0.574, 0.819, -0.574, -0.671, 0.47, 0, 10, 0)
 shadow_enabled = true
-
-[node name="Camera3D" type="Camera3D" parent="." unique_id=597068073]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 7, 9)
-current = true
 
 [node name="Floor" type="StaticBody3D" parent="." unique_id=2062414621]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
@@ -115,6 +112,9 @@ stream = ExtResource("5_hit")
 [node name="Player" parent="." unique_id=422492606 instance=ExtResource("2_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 
+[node name="CameraRig" parent="." node_paths=PackedStringArray("target") instance=ExtResource("6_camera")]
+target = NodePath("../Player")
+
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1817018240]
 
 [node name="CoinLabel" type="Label" parent="HUD" unique_id=622758078]
@@ -147,11 +147,11 @@ anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
 offset_top = -48.0
-offset_right = 700.0
+offset_right = 1100.0
 offset_bottom = -16.0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
-text = "이동: WASD / 방향키    점프: Space    다시 시작: R"
+text = "이동: WASD / 방향키    점프: Space    시점: 마우스    커서 풀기: Esc    다시 시작: R"
 
 [node name="MessageLabel" type="Label" parent="HUD" unique_id=1554532411]
 anchors_preset = 15
