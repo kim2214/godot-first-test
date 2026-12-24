@@ -151,7 +151,7 @@ offset_right = 1100.0
 offset_bottom = -16.0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
-text = "이동: WASD / 방향키    점프: Space    시점: 마우스    커서 풀기: Esc    다시 시작: R"
+text = "이동: WASD / 방향키    점프: Space    시점: 마우스    커서 풀기: Esc    다시 시작: R    타이틀: T"
 
 [node name="MessageLabel" type="Label" parent="HUD" unique_id=1554532411]
 anchors_preset = 15

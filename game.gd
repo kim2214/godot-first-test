@@ -1,6 +1,8 @@
 extends Node3D
 
+const Records := preload("res://records.gd")
 const COIN_SCENE := preload("res://coin.tscn")
+const TITLE_SCENE := "res://title.tscn"
 const FALL_LIMIT_Y := -10.0
 # 리스폰 직후 장애물에 맞지 않는 시간(초).
 const INVINCIBLE_TIME := 1.5
@@ -71,6 +73,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_R:
 			get_tree().reload_current_scene()
+		elif event.physical_keycode == KEY_T:
+			get_tree().change_scene_to_file(TITLE_SCENE)
 
 
 func _on_coin_collected() -> void:
@@ -78,7 +82,10 @@ func _on_coin_collected() -> void:
 	_update_hud()
 	if collected >= COIN_POSITIONS.size():
 		cleared = true
-		message_label.text = "클리어! 기록: %.1f초 (실패 %d회)\nR 키로 다시 시작" % [elapsed, fails]
+		var best_line := "최고 기록 갱신!"
+		if not Records.submit(elapsed, fails):
+			best_line = "최고 기록: %.1f초" % Records.load_best()["time"]
+		message_label.text = "클리어! 기록: %.1f초 (실패 %d회)\n%s\nR: 다시 시작    T: 타이틀로" % [elapsed, fails, best_line]
 		message_label.show()
 
 
