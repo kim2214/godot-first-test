@@ -5,7 +5,7 @@ const CAMERA_OFFSET := Vector3(0.0, 7.0, 9.0)
 const CAMERA_FOLLOW_SPEED := 8.0
 const FALL_LIMIT_Y := -10.0
 
-# 바닥 위 5개 + 계단식 발판 위 3개
+# 코인이 놓일 위치. 줄을 추가하면 코인이 늘어난다.
 const COIN_POSITIONS: Array[Vector3] = [
 	Vector3(-6, 1, -6),
 	Vector3(-8, 1, 4),

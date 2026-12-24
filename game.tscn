@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://nxwg25tl1rd5"]
 
 [ext_resource type="Script" uid="uid://cnscwqpwagtfo" path="res://game.gd" id="1_game"]
-[ext_resource type="PackedScene" path="res://player.tscn" id="2_player"]
+[ext_resource type="PackedScene" uid="uid://ct4gqji4i74cc" path="res://player.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://moving_platform.tscn" id="3_moving"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -92,6 +93,10 @@ mesh = SubResource("platform_mesh")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Platform3" unique_id=406695670]
 shape = SubResource("platform_shape")
 
+[node name="MovingPlatform" parent="." unique_id=870768272 instance=ExtResource("3_moving")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 3.05, -9)
+move_offset = Vector3(0, 3, 0)
+
 [node name="Coins" type="Node3D" parent="." unique_id=1645850137]
 
 [node name="Player" parent="." unique_id=422492606 instance=ExtResource("2_player")]
@@ -137,3 +142,6 @@ theme_override_font_sizes/font_size = 48
 text = "클리어!"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="MovingPlatform2" parent="." unique_id=1709631549 instance=ExtResource("3_moving")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5623083, 0.21741095, -12.169656)
