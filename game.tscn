@@ -66,15 +66,6 @@ mesh = SubResource("platform_mesh")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Platform1" unique_id=2031199935]
 shape = SubResource("platform_shape")
 
-[node name="Platform4" type="StaticBody3D" parent="." unique_id=1332568920]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3829014, 1.5069203, 3.8902354)
-
-[node name="Mesh" type="MeshInstance3D" parent="Platform4" unique_id=1098156506]
-mesh = SubResource("platform_mesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform4" unique_id=2061479880]
-shape = SubResource("platform_shape")
-
 [node name="Platform2" type="StaticBody3D" parent="." unique_id=130576178]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1.5, -4)
 
@@ -95,7 +86,7 @@ shape = SubResource("platform_shape")
 
 [node name="MovingPlatform" parent="." unique_id=870768272 instance=ExtResource("3_moving")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 3.05, -9)
-move_offset = Vector3(0, 3, 0)
+move_offset = Vector3(-6, 0, 6)
 
 [node name="Coins" type="Node3D" parent="." unique_id=1645850137]
 
@@ -142,6 +133,3 @@ theme_override_font_sizes/font_size = 48
 text = "클리어!"
 horizontal_alignment = 1
 vertical_alignment = 1
-
-[node name="MovingPlatform2" parent="." unique_id=1709631549 instance=ExtResource("3_moving")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5623083, 0.21741095, -12.169656)
