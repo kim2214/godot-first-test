@@ -19,6 +19,7 @@ const COIN_POSITIONS: Array[Vector3] = [
 ]
 
 var collected := 0
+var fails := 0
 var elapsed := 0.0
 var cleared := false
 var spawn_point := Vector3.ZERO
@@ -28,7 +29,9 @@ var spawn_point := Vector3.ZERO
 @onready var coins: Node3D = $Coins
 @onready var coin_label: Label = $HUD/CoinLabel
 @onready var time_label: Label = $HUD/TimeLabel
+@onready var fail_label: Label = $HUD/FailLabel
 @onready var message_label: Label = $HUD/MessageLabel
+@onready var hit_sound: AudioStreamPlayer = $HitSound
 
 
 func _ready() -> void:
@@ -39,6 +42,10 @@ func _ready() -> void:
 		coin.position = coin_position
 		coin.collected.connect(_on_coin_collected)
 		coins.add_child(coin)
+
+	# 씬 어디에 놓였든 "hazards" 그룹에 속한 장애물을 모두 연결한다.
+	for hazard in get_tree().get_nodes_in_group("hazards"):
+		hazard.player_hit.connect(_on_player_failed)
 
 	camera.global_position = player.global_position + CAMERA_OFFSET
 	camera.look_at(player.global_position + Vector3.UP)
@@ -53,8 +60,7 @@ func _process(delta: float) -> void:
 		time_label.text = "시간: %.1f초" % elapsed
 
 	if player.global_position.y < FALL_LIMIT_Y:
-		player.global_position = spawn_point
-		player.velocity = Vector3.ZERO
+		_on_player_failed()
 
 	var target := player.global_position + CAMERA_OFFSET
 	var weight := 1.0 - exp(-CAMERA_FOLLOW_SPEED * delta)
@@ -72,9 +78,20 @@ func _on_coin_collected() -> void:
 	_update_hud()
 	if collected >= COIN_POSITIONS.size():
 		cleared = true
-		message_label.text = "클리어! 기록: %.1f초\nR 키로 다시 시작" % elapsed
+		message_label.text = "클리어! 기록: %.1f초 (실패 %d회)\nR 키로 다시 시작" % [elapsed, fails]
 		message_label.show()
+
+
+# 장애물에 닿았거나 맵 밖으로 떨어졌을 때: 시작 지점으로 되돌린다.
+func _on_player_failed() -> void:
+	if not cleared:
+		fails += 1
+		_update_hud()
+	hit_sound.play()
+	player.global_position = spawn_point
+	player.velocity = Vector3.ZERO
 
 
 func _update_hud() -> void:
 	coin_label.text = "코인: %d / %d" % [collected, COIN_POSITIONS.size()]
+	fail_label.text = "실패: %d회" % fails

@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://hazard.gd" id="1_script"]
+
+[sub_resource type="SphereShape3D" id="shape"]
+radius = 0.6
+
+[sub_resource type="StandardMaterial3D" id="ball_mat"]
+albedo_color = Color(0.85, 0.1, 0.15, 1)
+emission_enabled = true
+emission = Color(0.4, 0, 0, 1)
+
+[sub_resource type="SphereMesh" id="ball_mesh"]
+material = SubResource("ball_mat")
+radius = 0.5
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="spike_mat"]
+albedo_color = Color(0.15, 0.15, 0.18, 1)
+
+[sub_resource type="CylinderMesh" id="spike_mesh"]
+material = SubResource("spike_mat")
+top_radius = 0.0
+bottom_radius = 0.15
+height = 0.4
+
+[node name="Hazard" type="Area3D" groups=["hazards"]]
+script = ExtResource("1_script")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("shape")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Ball" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("ball_mesh")
+
+[node name="SpikeUp" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+mesh = SubResource("spike_mesh")
+
+[node name="SpikeRight" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.6, 0, 0)
+mesh = SubResource("spike_mesh")
+
+[node name="SpikeLeft" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.6, 0, 0)
+mesh = SubResource("spike_mesh")
+
+[node name="SpikeBack" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.6)
+mesh = SubResource("spike_mesh")
+
+[node name="SpikeFront" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.6)
+mesh = SubResource("spike_mesh")

@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://cnscwqpwagtfo" path="res://game.gd" id="1_game"]
 [ext_resource type="PackedScene" uid="uid://ct4gqji4i74cc" path="res://player.tscn" id="2_player"]
 [ext_resource type="PackedScene" path="res://moving_platform.tscn" id="3_moving"]
+[ext_resource type="PackedScene" path="res://hazard.tscn" id="4_hazard"]
+[ext_resource type="AudioStream" uid="uid://c54lmhaccfgci" path="res://hit.wav" id="5_hit"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -57,6 +59,9 @@ mesh = SubResource("floor_mesh")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=646656069]
 shape = SubResource("floor_shape")
 
+[node name="Hazard" parent="Floor" unique_id=181011103 instance=ExtResource("4_hazard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.587942, 1, 8.544806)
+
 [node name="Platform1" type="StaticBody3D" parent="." unique_id=24286505]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.5, -4)
 
@@ -88,6 +93,23 @@ shape = SubResource("platform_shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 3.05, -9)
 move_offset = Vector3(-6, 0, 6)
 
+[node name="Hazard1" parent="." unique_id=858089095 instance=ExtResource("4_hazard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.6, -6)
+move_offset = Vector3(8, 0, 0)
+
+[node name="Hazard2" parent="." unique_id=250212819 instance=ExtResource("4_hazard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.6, 0)
+move_offset = Vector3(0, 0, 8)
+duration = 3.5
+
+[node name="Hazard3" parent="." unique_id=801457311 instance=ExtResource("4_hazard")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.6, 8)
+move_offset = Vector3(12, 0, 0)
+duration = 4.0
+
+[node name="HitSound" type="AudioStreamPlayer" parent="." unique_id=155516004]
+stream = ExtResource("5_hit")
+
 [node name="Coins" type="Node3D" parent="." unique_id=1645850137]
 
 [node name="Player" parent="." unique_id=422492606 instance=ExtResource("2_player")]
@@ -110,6 +132,14 @@ offset_right = 320.0
 offset_bottom = 90.0
 theme_override_font_sizes/font_size = 22
 text = "시간: 0.0초"
+
+[node name="FailLabel" type="Label" parent="HUD" unique_id=452270778]
+offset_left = 20.0
+offset_top = 86.0
+offset_right = 320.0
+offset_bottom = 122.0
+theme_override_font_sizes/font_size = 22
+text = "실패: 0회"
 
 [node name="HelpLabel" type="Label" parent="HUD" unique_id=569298652]
 anchors_preset = 2
