@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://ct4gqji4i74cc"]
+
+[ext_resource type="Script" uid="uid://brr6skkw266kv" path="res://player.gd" id="1_player"]
+
+[sub_resource type="CapsuleShape3D" id="shape"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="body_mat"]
+albedo_color = Color(0.9490196, 0, 0.043137256, 1)
+
+[sub_resource type="CapsuleMesh" id="body_mesh"]
+material = SubResource("body_mat")
+radius = 0.4
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="visor_mat"]
+albedo_color = Color(0.1, 0.12, 0.18, 1)
+
+[sub_resource type="BoxMesh" id="visor_mesh"]
+material = SubResource("visor_mat")
+size = Vector3(0.5, 0.2, 0.2)
+
+[node name="Player" type="CharacterBody3D" unique_id=768072300]
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=589546720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("shape")
+
+[node name="Pivot" type="Node3D" parent="." unique_id=643980139]
+
+[node name="Body" type="MeshInstance3D" parent="Pivot" unique_id=1738246335]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Visor" type="MeshInstance3D" parent="Pivot" unique_id=1531170387]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.35)
+mesh = SubResource("visor_mesh")

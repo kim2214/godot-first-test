@@ -1,0 +1,80 @@
+extends Node3D
+
+const COIN_SCENE := preload("res://coin.tscn")
+const CAMERA_OFFSET := Vector3(0.0, 7.0, 9.0)
+const CAMERA_FOLLOW_SPEED := 8.0
+const FALL_LIMIT_Y := -10.0
+
+# 바닥 위 5개 + 계단식 발판 위 3개
+const COIN_POSITIONS: Array[Vector3] = [
+	Vector3(-6, 1, -6),
+	Vector3(-8, 1, 4),
+	Vector3(0, 1, 8),
+	Vector3(7, 1, 6),
+	Vector3(-3, 1, -10),
+	Vector3(6, 2, -4),
+	Vector3(11, 3, -4),
+	Vector3(11, 4, -9),
+	Vector3(1, 5, -3),
+]
+
+var collected := 0
+var elapsed := 0.0
+var cleared := false
+var spawn_point := Vector3.ZERO
+
+@onready var player: CharacterBody3D = $Player
+@onready var camera: Camera3D = $Camera3D
+@onready var coins: Node3D = $Coins
+@onready var coin_label: Label = $HUD/CoinLabel
+@onready var time_label: Label = $HUD/TimeLabel
+@onready var message_label: Label = $HUD/MessageLabel
+
+
+func _ready() -> void:
+	spawn_point = player.global_position
+
+	for coin_position in COIN_POSITIONS:
+		var coin: Area3D = COIN_SCENE.instantiate()
+		coin.position = coin_position
+		coin.collected.connect(_on_coin_collected)
+		coins.add_child(coin)
+
+	camera.global_position = player.global_position + CAMERA_OFFSET
+	camera.look_at(player.global_position + Vector3.UP)
+
+	message_label.hide()
+	_update_hud()
+
+
+func _process(delta: float) -> void:
+	if not cleared:
+		elapsed += delta
+		time_label.text = "시간: %.1f초" % elapsed
+
+	if player.global_position.y < FALL_LIMIT_Y:
+		player.global_position = spawn_point
+		player.velocity = Vector3.ZERO
+
+	var target := player.global_position + CAMERA_OFFSET
+	var weight := 1.0 - exp(-CAMERA_FOLLOW_SPEED * delta)
+	camera.global_position = camera.global_position.lerp(target, weight)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode == KEY_R:
+			get_tree().reload_current_scene()
+
+
+func _on_coin_collected() -> void:
+	collected += 1
+	_update_hud()
+	if collected >= COIN_POSITIONS.size():
+		cleared = true
+		message_label.text = "클리어! 기록: %.1f초\nR 키로 다시 시작" % elapsed
+		message_label.show()
+
+
+func _update_hud() -> void:
+	coin_label.text = "코인: %d / %d" % [collected, COIN_POSITIONS.size()]
