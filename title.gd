@@ -16,10 +16,7 @@ func _ready() -> void:
 	if best.is_empty():
 		best_label.text = "최고 기록: 아직 없음"
 	else:
-		best_label.text = "최고 기록: %.1f초 (실패 %d회)" % [best["time"], best["fails"]]
-
-	# 저장된 기록은 예전 플랫포머 게임의 것이라, 웨이브 기록으로 바꿀 때까지 숨겨 둔다.
-	best_label.hide()
+		best_label.text = "최고 기록: 웨이브 %d 클리어 (남은 생명 %d)" % [best["waves"], best["lives"]]
 
 	start_button.pressed.connect(_on_start_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)

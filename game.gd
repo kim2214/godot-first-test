@@ -1,5 +1,6 @@
 extends Node3D
 
+const Records := preload("res://records.gd")
 const ENEMY_SCENE := preload("res://enemy.tscn")
 const TITLE_SCENE := "res://title.tscn"
 const START_LIVES := 20
@@ -141,10 +142,20 @@ func _finish(won: bool) -> void:
 	# 남아 있는 적을 모두 치운다.
 	get_tree().call_group("enemies", "queue_free")
 
-	if won:
-		message_label.text = "클리어!\n남은 생명: %d\nR: 다시 시작    T: 타이틀로" % lives
-	else:
-		message_label.text = "게임 오버\n웨이브 %d에서 무너졌습니다\nR: 다시 시작    T: 타이틀로" % (wave_index + 1)
+	# 끝까지 막아 낸 웨이브 수. 게임 오버라면 진행 중이던 웨이브는 세지 않는다.
+	var waves_cleared := WAVES.size() if won else wave_index
+	var best_line := "최고 기록 갱신!"
+	if not Records.submit(waves_cleared, lives):
+		var best := Records.load_best()
+		if best.is_empty():
+			best_line = "최고 기록: 아직 없음"
+		else:
+			best_line = "최고 기록: 웨이브 %d 클리어 (남은 생명 %d)" % [best["waves"], best["lives"]]
+
+	var result_line := "클리어!  남은 생명: %d" % lives
+	if not won:
+		result_line = "게임 오버\n웨이브 %d에서 무너졌습니다" % (wave_index + 1)
+	message_label.text = "%s\n%s\nR: 다시 시작    T: 타이틀로" % [result_line, best_line]
 	message_label.show()
 
 
