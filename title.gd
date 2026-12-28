@@ -18,6 +18,9 @@ func _ready() -> void:
 	else:
 		best_label.text = "최고 기록: %.1f초 (실패 %d회)" % [best["time"], best["fails"]]
 
+	# 저장된 기록은 예전 플랫포머 게임의 것이라, 웨이브 기록으로 바꿀 때까지 숨겨 둔다.
+	best_label.hide()
+
 	start_button.pressed.connect(_on_start_pressed)
 	quit_button.pressed.connect(_on_quit_pressed)
 	# 포커스를 주면 Enter나 Space로도 바로 시작할 수 있다.

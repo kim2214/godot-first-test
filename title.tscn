@@ -36,7 +36,7 @@ theme_override_constants/separation = 24
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.8, 0.15, 1)
 theme_override_font_sizes/font_size = 64
-text = "코인 수집"
+text = "타워 디펜스"
 horizontal_alignment = 1
 
 [node name="BestLabel" type="Label" parent="CenterContainer/VBoxContainer"]
