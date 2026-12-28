@@ -1,11 +1,8 @@
 [gd_scene format=3 uid="uid://nxwg25tl1rd5"]
 
 [ext_resource type="Script" uid="uid://cnscwqpwagtfo" path="res://game.gd" id="1_game"]
-[ext_resource type="PackedScene" uid="uid://ct4gqji4i74cc" path="res://player.tscn" id="2_player"]
-[ext_resource type="PackedScene" path="res://moving_platform.tscn" id="3_moving"]
-[ext_resource type="PackedScene" path="res://hazard.tscn" id="4_hazard"]
-[ext_resource type="PackedScene" path="res://camera_rig.tscn" id="6_camera"]
-[ext_resource type="AudioStream" uid="uid://c54lmhaccfgci" path="res://hit.wav" id="5_hit"]
+[ext_resource type="Script" path="res://top_camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://enemy_path.gd" id="3_path"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -27,15 +24,12 @@ size = Vector3(30, 1, 30)
 [sub_resource type="BoxShape3D" id="floor_shape"]
 size = Vector3(30, 1, 30)
 
-[sub_resource type="StandardMaterial3D" id="platform_mat"]
-albedo_color = Color(0.3, 0.45, 0.8, 1)
-
-[sub_resource type="BoxMesh" id="platform_mesh"]
-material = SubResource("platform_mat")
-size = Vector3(4, 1, 4)
-
-[sub_resource type="BoxShape3D" id="platform_shape"]
-size = Vector3(4, 1, 4)
+[sub_resource type="Curve3D" id="path_curve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -13, 0, -10, 0, 0, 0, 0, 0, 0, -6, 0, -10, 0, 0, 0, 0, 0, 0, -6, 0, 6, 0, 0, 0, 0, 0, 0, 3, 0, 6, 0, 0, 0, 0, 0, 0, 3, 0, -6, 0, 0, 0, 0, 0, 0, 10, 0, -6, 0, 0, 0, 0, 0, 0, 10, 0, 12),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0)
+}
+point_count = 7
 
 [node name="Game" type="Node3D" unique_id=1169612014]
 script = ExtResource("1_game")
@@ -56,90 +50,18 @@ mesh = SubResource("floor_mesh")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor" unique_id=646656069]
 shape = SubResource("floor_shape")
 
-[node name="Hazard" parent="Floor" unique_id=181011103 instance=ExtResource("4_hazard")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.587942, 1, 8.544806)
+[node name="EnemyPath" type="Path3D" parent="."]
+curve = SubResource("path_curve")
+script = ExtResource("3_path")
 
-[node name="Platform1" type="StaticBody3D" parent="." unique_id=24286505]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.5, -4)
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("2_camera")
 
-[node name="Mesh" type="MeshInstance3D" parent="Platform1" unique_id=1527111722]
-mesh = SubResource("platform_mesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform1" unique_id=2031199935]
-shape = SubResource("platform_shape")
-
-[node name="Platform2" type="StaticBody3D" parent="." unique_id=130576178]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 1.5, -4)
-
-[node name="Mesh" type="MeshInstance3D" parent="Platform2" unique_id=2078293392]
-mesh = SubResource("platform_mesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform2" unique_id=801475068]
-shape = SubResource("platform_shape")
-
-[node name="Platform3" type="StaticBody3D" parent="." unique_id=1676100608]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 2.5, -9)
-
-[node name="Mesh" type="MeshInstance3D" parent="Platform3" unique_id=1834189534]
-mesh = SubResource("platform_mesh")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Platform3" unique_id=406695670]
-shape = SubResource("platform_shape")
-
-[node name="MovingPlatform" parent="." unique_id=870768272 instance=ExtResource("3_moving")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 3.05, -9)
-move_offset = Vector3(-6, 0, 6)
-
-[node name="Hazard1" parent="." unique_id=858089095 instance=ExtResource("4_hazard")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.6, -6)
-move_offset = Vector3(8, 0, 0)
-
-[node name="Hazard2" parent="." unique_id=250212819 instance=ExtResource("4_hazard")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.6, 0)
-move_offset = Vector3(0, 0, 8)
-duration = 3.5
-
-[node name="Hazard3" parent="." unique_id=801457311 instance=ExtResource("4_hazard")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.6, 8)
-move_offset = Vector3(12, 0, 0)
-duration = 4.0
-
-[node name="HitSound" type="AudioStreamPlayer" parent="." unique_id=155516004]
-stream = ExtResource("5_hit")
-
-[node name="Coins" type="Node3D" parent="." unique_id=1645850137]
-
-[node name="Player" parent="." unique_id=422492606 instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
-
-[node name="CameraRig" parent="." node_paths=PackedStringArray("target") instance=ExtResource("6_camera")]
-target = NodePath("../Player")
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 26, 15)
+current = true
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1817018240]
-
-[node name="CoinLabel" type="Label" parent="HUD" unique_id=622758078]
-offset_left = 20.0
-offset_top = 16.0
-offset_right = 320.0
-offset_bottom = 56.0
-theme_override_font_sizes/font_size = 28
-text = "코인: 0 / 8"
-
-[node name="TimeLabel" type="Label" parent="HUD" unique_id=1917013746]
-offset_left = 20.0
-offset_top = 54.0
-offset_right = 320.0
-offset_bottom = 90.0
-theme_override_font_sizes/font_size = 22
-text = "시간: 0.0초"
-
-[node name="FailLabel" type="Label" parent="HUD" unique_id=452270778]
-offset_left = 20.0
-offset_top = 86.0
-offset_right = 320.0
-offset_bottom = 122.0
-theme_override_font_sizes/font_size = 22
-text = "실패: 0회"
 
 [node name="HelpLabel" type="Label" parent="HUD" unique_id=569298652]
 anchors_preset = 2
@@ -151,15 +73,4 @@ offset_right = 1100.0
 offset_bottom = -16.0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
-text = "이동: WASD / 방향키    점프: Space    시점: 마우스    커서 풀기: Esc    다시 시작: R    타이틀: T"
-
-[node name="MessageLabel" type="Label" parent="HUD" unique_id=1554532411]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_font_sizes/font_size = 48
-text = "클리어!"
-horizontal_alignment = 1
-vertical_alignment = 1
+text = "화면 이동: WASD / 방향키    확대·축소: 마우스 휠    다시 시작: R    타이틀: T"
