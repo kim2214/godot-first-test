@@ -4,6 +4,8 @@
 [ext_resource type="Script" path="res://top_camera.gd" id="2_camera"]
 [ext_resource type="Script" path="res://enemy_path.gd" id="3_path"]
 [ext_resource type="AudioStream" uid="uid://c54lmhaccfgci" path="res://hit.wav" id="4_hit"]
+[ext_resource type="AudioStream" path="res://coin.wav" id="5_coin"]
+[ext_resource type="PackedScene" path="res://tower.tscn" id="6_tower"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -61,6 +63,17 @@ autostart = true
 
 [node name="HitSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("4_hit")
+
+[node name="KillSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_coin")
+
+[node name="Towers" type="Node3D" parent="."]
+
+[node name="Tower1" parent="Towers" instance=ExtResource("6_tower")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0, 2)
+
+[node name="Tower2" parent="Towers" instance=ExtResource("6_tower")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, -2)
 
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_camera")

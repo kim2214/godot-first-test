@@ -10,6 +10,7 @@ var lives := START_LIVES
 @onready var spawn_timer: Timer = $SpawnTimer
 @onready var life_label: Label = $HUD/LifeLabel
 @onready var hit_sound: AudioStreamPlayer = $HitSound
+@onready var kill_sound: AudioStreamPlayer = $KillSound
 
 
 func _ready() -> void:
@@ -27,8 +28,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _spawn_enemy() -> void:
-	var enemy: PathFollow3D = ENEMY_SCENE.instantiate()
+	var enemy: Enemy = ENEMY_SCENE.instantiate()
 	enemy.reached_goal.connect(_on_enemy_reached_goal)
+	enemy.died.connect(_on_enemy_died)
 	# 길의 자식으로 넣으면 길의 시작점에서부터 걷기 시작한다.
 	enemy_path.add_child(enemy)
 
@@ -37,6 +39,10 @@ func _on_enemy_reached_goal() -> void:
 	lives = maxi(lives - 1, 0)
 	hit_sound.play()
 	_update_hud()
+
+
+func _on_enemy_died() -> void:
+	kill_sound.play()
 
 
 func _update_hud() -> void:
