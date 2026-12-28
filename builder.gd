@@ -85,6 +85,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			_build(hovered_cell)
 
 
+## 설치 기능을 켜거나 끈다. 게임이 끝나면 game.gd가 꺼 준다.
+func set_enabled(enabled: bool) -> void:
+	set_process(enabled)
+	set_process_unhandled_input(enabled)
+	if not enabled:
+		has_cell = false
+		ghost.hide()
+		marker.hide()
+		_set_hovered_tower(null)
+
+
 func _can_build(cell: Vector2i) -> bool:
 	if not affordable or towers.has(cell):
 		return false
