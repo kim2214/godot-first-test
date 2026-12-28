@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://cnscwqpwagtfo" path="res://game.gd" id="1_game"]
 [ext_resource type="Script" path="res://top_camera.gd" id="2_camera"]
 [ext_resource type="Script" path="res://enemy_path.gd" id="3_path"]
+[ext_resource type="AudioStream" uid="uid://c54lmhaccfgci" path="res://hit.wav" id="4_hit"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -54,6 +55,13 @@ shape = SubResource("floor_shape")
 curve = SubResource("path_curve")
 script = ExtResource("3_path")
 
+[node name="SpawnTimer" type="Timer" parent="."]
+wait_time = 1.5
+autostart = true
+
+[node name="HitSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_hit")
+
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("2_camera")
 
@@ -62,6 +70,14 @@ transform = Transform3D(1, 0, 0, 0, 0.5, 0.866, 0, -0.866, 0.5, 0, 26, 15)
 current = true
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1817018240]
+
+[node name="LifeLabel" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 16.0
+offset_right = 320.0
+offset_bottom = 56.0
+theme_override_font_sizes/font_size = 28
+text = "생명: 20"
 
 [node name="HelpLabel" type="Label" parent="HUD" unique_id=569298652]
 anchors_preset = 2
