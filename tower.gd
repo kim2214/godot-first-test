@@ -36,6 +36,8 @@ func _ready() -> void:
 	disc.bottom_radius = attack_range
 	disc.height = 0.02
 	range_disc.mesh = disc
+	# 사거리 표시는 평소에는 숨기고, 마우스를 올렸을 때만 보여 준다.
+	range_disc.hide()
 
 	beam.hide()
 
@@ -62,6 +64,11 @@ func _process(delta: float) -> void:
 	if cooldown <= 0.0:
 		_fire(target)
 		cooldown = fire_interval
+
+
+## 바닥의 사거리 표시를 켜거나 끈다.
+func set_range_visible(shown: bool) -> void:
+	range_disc.visible = shown
 
 
 # 사거리 안의 적 가운데 길을 가장 많이 걸어온(도착점에 가장 가까운) 적을 고른다.

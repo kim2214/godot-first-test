@@ -1,3 +1,4 @@
+class_name EnemyPath
 extends Path3D
 ## 적이 지나갈 길.
 ## 길의 모양은 에디터에서 이 노드를 선택하고 Curve의 점을 옮기거나 추가해서 바꾼다.
@@ -35,6 +36,13 @@ func start_point() -> Vector3:
 ## 적이 도착하면 안 되는 지점(길의 마지막 점).
 func goal_point() -> Vector3:
 	return curve.get_point_position(curve.point_count - 1)
+
+
+## 이 지점이 길 위이거나 길 가장자리에서 margin 이내인지 알려 준다. (타워 설치를 막을 때 쓴다)
+func is_near_road(point: Vector3, margin: float) -> bool:
+	var local := to_local(point)
+	var closest := curve.get_closest_point(local)
+	return closest.distance_to(local) < road_width / 2.0 + margin
 
 
 # 두 점 사이에 납작한 상자를 놓아 길 한 구간을 만든다.
