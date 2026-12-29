@@ -44,6 +44,7 @@ var finished := false
 @onready var wave_label: Label = $HUD/WaveLabel
 @onready var status_label: Label = $HUD/StatusLabel
 @onready var tower_label: Label = $HUD/TowerLabel
+@onready var hover_label: Label = $HUD/HoverLabel
 @onready var message_label: Label = $HUD/MessageLabel
 @onready var hit_sound: AudioStreamPlayer = $HitSound
 @onready var kill_sound: AudioStreamPlayer = $KillSound
@@ -52,7 +53,11 @@ var finished := false
 func _ready() -> void:
 	# 웨이브가 진행되는 동안 타이머가 울릴 때마다 적을 한 마리씩 내보낸다.
 	spawn_timer.timeout.connect(_spawn_enemy)
-	builder.tower_built.connect(_on_tower_built)
+	builder.tower_built.connect(_on_gold_spent)
+	builder.tower_upgraded.connect(_on_gold_spent)
+	builder.tower_sold.connect(_on_gold_refunded)
+	builder.hover_changed.connect(_on_hover_changed)
+	hover_label.text = ""
 	builder.selection_changed.connect(_update_hud)
 	message_label.hide()
 	_update_hud()
@@ -130,9 +135,21 @@ func _on_enemy_gone() -> void:
 	_update_hud()
 
 
-func _on_tower_built(cost: int) -> void:
+# 타워를 세우거나 업그레이드했을 때.
+func _on_gold_spent(cost: int) -> void:
 	gold -= cost
 	_update_hud()
+
+
+# 타워를 팔았을 때.
+func _on_gold_refunded(refund: int) -> void:
+	gold += refund
+	_update_hud()
+
+
+# 마우스를 올린 타워의 단계, 업그레이드 값, 판매 값을 보여 준다.
+func _on_hover_changed() -> void:
+	hover_label.text = builder.hover_text()
 
 
 # 게임을 끝낸다. won이 true면 클리어, false면 게임 오버.

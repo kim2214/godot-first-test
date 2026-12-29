@@ -1,11 +1,18 @@
 extends Node3D
-## 마우스로 타워를 설치한다.
+## 마우스로 타워를 설치하고, 이미 세운 타워를 업그레이드하거나 판다.
+## 빈 칸 좌클릭: 설치 / 타워 좌클릭: 업그레이드 / 타워 우클릭: 판매
 ## 바닥을 2m짜리 칸으로 나누고, 마우스가 가리키는 칸에 설치 미리보기를 보여 준다.
 ## 숫자 키 1, 2, 3으로 세울 타워의 종류를 고른다.
 ## 골드는 game.gd가 관리한다. 여기서는 gold 값만 보고 설치 가능 여부를 정한다.
 
 ## 타워를 하나 세웠을 때 알린다. game.gd가 이 신호를 받고 골드를 깎는다.
 signal tower_built(cost: int)
+## 타워를 한 단계 올렸을 때 알린다. game.gd가 골드를 깎는다.
+signal tower_upgraded(cost: int)
+## 타워를 팔았을 때 알린다. game.gd가 골드를 돌려준다.
+signal tower_sold(refund: int)
+## 마우스를 올린 타워가 바뀌었거나 그 타워의 상태가 바뀌었을 때 알린다.
+signal hover_changed
 ## 고른 타워 종류가 바뀌었을 때 알린다.
 signal selection_changed
 
@@ -92,9 +99,14 @@ func _process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if has_cell and _can_build(hovered_cell):
-			_build(hovered_cell)
+	if event is InputEventMouseButton and event.pressed and has_cell:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			if towers.has(hovered_cell):
+				_upgrade(hovered_cell)
+			elif _can_build(hovered_cell):
+				_build(hovered_cell)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and towers.has(hovered_cell):
+			_sell(hovered_cell)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		# KEY_1, KEY_2, KEY_3 ... 은 숫자가 연속이라 빼기로 순서를 구할 수 있다.
 		var index: int = event.physical_keycode - KEY_1
@@ -145,6 +157,36 @@ func _build(cell: Vector2i) -> void:
 	tower_built.emit(tower.cost)
 
 
+# 그 칸의 타워를 한 단계 올린다. 최고 단계이거나 골드가 모자라면 아무 일도 없다.
+func _upgrade(cell: Vector2i) -> void:
+	var tower: Node3D = towers[cell]
+	if not tower.can_upgrade() or gold < tower.upgrade_cost():
+		return
+	var upgrade_cost: int = tower.upgrade_cost()
+	tower.upgrade()
+	tower_upgraded.emit(upgrade_cost)
+	hover_changed.emit()
+
+
+# 그 칸의 타워를 팔아서 칸을 비운다.
+func _sell(cell: Vector2i) -> void:
+	var tower: Node3D = towers[cell]
+	var refund: int = tower.sell_value()
+	towers.erase(cell)
+	if tower == hovered_tower:
+		hovered_tower = null
+	tower.queue_free()
+	tower_sold.emit(refund)
+	hover_changed.emit()
+
+
+## 마우스를 올린 타워의 설명. 올린 타워가 없으면 빈 문자열.
+func hover_text() -> String:
+	if hovered_tower == null:
+		return ""
+	return hovered_tower.describe()
+
+
 func _hide_ghosts() -> void:
 	for ghost in ghosts:
 		ghost.hide()
@@ -175,3 +217,4 @@ func _set_hovered_tower(tower: Node3D) -> void:
 	hovered_tower = tower
 	if hovered_tower != null:
 		hovered_tower.set_range_visible(true)
+	hover_changed.emit()

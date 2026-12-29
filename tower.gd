@@ -8,6 +8,14 @@ extends Node3D
 # 쏜 자국(광선과 폭발 표시)이 화면에 남아 있는 시간(초).
 const BEAM_TIME := 0.1
 const RANGE_HEIGHT := 4.0
+# 업그레이드로 올릴 수 있는 최고 단계.
+const MAX_LEVEL := 3
+# 한 단계 오를 때마다 늘어나는 사거리(미터).
+const RANGE_PER_LEVEL := 0.5
+# 감속 타워가 한 단계 오를 때마다 줄어드는 속도 배율. (0.5 -> 0.4 -> 0.3)
+const SLOW_PER_LEVEL := 0.1
+# 한 단계 오를 때마다 포탑이 커지는 정도.
+const TURRET_SCALE_PER_LEVEL := 0.25
 
 ## 화면에 보여 줄 이름.
 @export var tower_name := "기본"
@@ -30,6 +38,12 @@ const RANGE_HEIGHT := 4.0
 ## 광선과 폭발 표시의 색.
 @export var shot_color := Color(1.0, 0.9, 0.3)
 
+## 지금 단계. 1에서 시작한다.
+var level := 1
+## 이 타워에 지금까지 쓴 골드(설치 + 업그레이드). 판매 값을 정할 때 쓴다.
+var total_spent := 0
+# 1단계일 때의 피해량. 단계가 오르면 이 값의 배수가 된다.
+var base_damage := 0
 var cooldown := 0.0
 var beam_left := 0.0
 
@@ -45,17 +59,17 @@ var beam_left := 0.0
 
 
 func _ready() -> void:
-	# 사거리 값에 맞춰 감지 범위와 바닥의 사거리 표시를 만든다.
+	total_spent = cost
+	base_damage = damage
+
+	# 감지 범위와 바닥의 사거리 표시를 만들고, 사거리 값에 맞춘다.
 	var shape := CylinderShape3D.new()
-	shape.radius = attack_range
 	shape.height = RANGE_HEIGHT
 	range_shape.shape = shape
-
 	var disc := CylinderMesh.new()
-	disc.top_radius = attack_range
-	disc.bottom_radius = attack_range
 	disc.height = 0.02
 	range_disc.mesh = disc
+	_apply_range()
 	# 사거리 표시는 평소에는 숨기고, 마우스를 올렸을 때만 보여 준다.
 	range_disc.hide()
 
@@ -104,15 +118,64 @@ func _process(delta: float) -> void:
 	aim.y = turret.global_position.y
 	if not aim.is_equal_approx(turret.global_position):
 		turret.look_at(aim)
+		# look_at은 크기를 1로 되돌리므로, 단계에 맞는 크기를 다시 준다.
+		turret.scale = Vector3.ONE * _turret_scale()
 
 	if cooldown <= 0.0:
 		_fire(target)
 		cooldown = fire_interval
 
 
+func can_upgrade() -> bool:
+	return level < MAX_LEVEL
+
+
+## 다음 단계로 올리는 데 드는 골드. (1->2단계: 설치 값과 같음, 2->3단계: 설치 값의 1.25배)
+func upgrade_cost() -> int:
+	return int(cost * (0.75 + 0.25 * level))
+
+
+## 팔았을 때 돌려받는 골드. 지금까지 쓴 골드의 절반이다.
+func sell_value() -> int:
+	return total_spent / 2
+
+
+## 한 단계 올린다. 피해량이 늘고 사거리가 넓어지며, 감속 타워는 더 많이 느리게 만든다.
+func upgrade() -> void:
+	total_spent += upgrade_cost()
+	level += 1
+	damage = base_damage * level
+	attack_range += RANGE_PER_LEVEL
+	if slow_factor < 1.0:
+		slow_factor = maxf(slow_factor - SLOW_PER_LEVEL, 0.1)
+	_apply_range()
+	turret.scale = Vector3.ONE * _turret_scale()
+
+
+## 화면에 보여 줄 한 줄 설명.
+func describe() -> String:
+	var upgrade_text := "업그레이드: 최고 단계"
+	if can_upgrade():
+		upgrade_text = "업그레이드: 좌클릭 (%d골드)" % upgrade_cost()
+	return "%s %d단계    %s    판매: 우클릭 (+%d골드)" % [tower_name, level, upgrade_text, sell_value()]
+
+
 ## 바닥의 사거리 표시를 켜거나 끈다.
 func set_range_visible(shown: bool) -> void:
 	range_disc.visible = shown
+
+
+# 지금의 attack_range 값을 감지 범위와 사거리 표시에 반영한다.
+func _apply_range() -> void:
+	var shape := range_shape.shape as CylinderShape3D
+	shape.radius = attack_range
+	var disc := range_disc.mesh as CylinderMesh
+	disc.top_radius = attack_range
+	disc.bottom_radius = attack_range
+
+
+func _turret_scale() -> float:
+	return 1.0 + TURRET_SCALE_PER_LEVEL * (level - 1)
 
 
 # 사거리 안의 적 가운데 길을 가장 많이 걸어온(도착점에 가장 가까운) 적을 고른다.
