@@ -32,6 +32,8 @@ var health := 0
 # 느려진 상태가 끝나기까지 남은 시간(초)과, 그동안 속도에 곱하는 값.
 var slow_left := 0.0
 var slow_factor := 1.0
+# 평소에 몸에 씌우는, 종류별 색의 재질.
+var normal_material := StandardMaterial3D.new()
 
 @onready var visual: Node3D = $Visual
 @onready var body: MeshInstance3D = $Visual/Body
@@ -45,9 +47,8 @@ func _ready() -> void:
 	add_to_group("enemies")
 
 	# 종류에 맞는 색과 크기를 입힌다.
-	var material := StandardMaterial3D.new()
-	material.albedo_color = body_color
-	body.set_surface_override_material(0, material)
+	normal_material.albedo_color = body_color
+	body.material_override = normal_material
 	visual.scale = Vector3.ONE * body_scale
 	health_bar.position.y = HEALTH_BAR_HEIGHT * body_scale
 
@@ -62,7 +63,7 @@ func _process(delta: float) -> void:
 		current_speed *= slow_factor
 		if slow_left <= 0.0:
 			# 느려진 상태가 끝나면 원래 색으로 돌아온다.
-			body.material_override = null
+			body.material_override = normal_material
 
 	# progress는 길의 시작점에서부터 걸어온 거리다.
 	progress += current_speed * delta
@@ -83,7 +84,6 @@ func hit_point() -> Vector3:
 func apply_slow(factor: float, duration: float) -> void:
 	slow_factor = factor
 	slow_left = duration
-	# material_override는 위에서 입힌 종류별 색보다 먼저 적용된다.
 	body.material_override = SLOW_MATERIAL
 
 

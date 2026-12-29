@@ -7,6 +7,12 @@
 [ext_resource type="AudioStream" path="res://coin.wav" id="5_coin"]
 [ext_resource type="Script" path="res://builder.gd" id="6_builder"]
 [ext_resource type="Script" path="res://controls.gd" id="7_controls"]
+[ext_resource type="AudioStream" path="res://build.wav" id="s_build"]
+[ext_resource type="AudioStream" path="res://upgrade.wav" id="s_upgrade"]
+[ext_resource type="AudioStream" path="res://sell.wav" id="s_sell"]
+[ext_resource type="AudioStream" path="res://wave_start.wav" id="s_wave_start"]
+[ext_resource type="AudioStream" path="res://win.wav" id="s_win"]
+[ext_resource type="AudioStream" path="res://lose.wav" id="s_lose"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -66,6 +72,30 @@ stream = ExtResource("4_hit")
 
 [node name="KillSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("5_coin")
+
+[node name="BuildSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("s_build")
+volume_db = -6.0
+
+[node name="UpgradeSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("s_upgrade")
+volume_db = -6.0
+
+[node name="SellSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("s_sell")
+volume_db = -6.0
+
+[node name="WaveSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("s_wave_start")
+volume_db = -8.0
+
+[node name="WinSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("s_win")
+volume_db = -4.0
+
+[node name="LoseSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("s_lose")
+volume_db = -4.0
 
 [node name="Builder" type="Node3D" parent="." node_paths=PackedStringArray("enemy_path")]
 script = ExtResource("6_builder")

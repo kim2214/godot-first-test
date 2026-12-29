@@ -59,14 +59,20 @@ var finished := false
 @onready var message_label: Label = $HUD/MessageLabel
 @onready var hit_sound: AudioStreamPlayer = $HitSound
 @onready var kill_sound: AudioStreamPlayer = $KillSound
+@onready var build_sound: AudioStreamPlayer = $BuildSound
+@onready var upgrade_sound: AudioStreamPlayer = $UpgradeSound
+@onready var sell_sound: AudioStreamPlayer = $SellSound
+@onready var wave_sound: AudioStreamPlayer = $WaveSound
+@onready var win_sound: AudioStreamPlayer = $WinSound
+@onready var lose_sound: AudioStreamPlayer = $LoseSound
 
 
 func _ready() -> void:
 	# 웨이브가 진행되는 동안 타이머가 울릴 때마다 적을 한 마리씩 내보낸다.
 	spawn_timer.timeout.connect(_spawn_enemy)
-	builder.tower_built.connect(_on_gold_spent)
-	builder.tower_upgraded.connect(_on_gold_spent)
-	builder.tower_sold.connect(_on_gold_refunded)
+	builder.tower_built.connect(_on_tower_built)
+	builder.tower_upgraded.connect(_on_tower_upgraded)
+	builder.tower_sold.connect(_on_tower_sold)
 	builder.hover_changed.connect(_on_hover_changed)
 	hover_label.text = ""
 	_create_tower_buttons()
@@ -120,6 +126,7 @@ func _start_wave() -> void:
 			spawn_queue.append(spawn[0])
 	spawn_timer.wait_time = wave["interval"]
 	spawn_timer.start()
+	wave_sound.play()
 	_spawn_enemy()
 
 
@@ -164,14 +171,20 @@ func _on_enemy_gone() -> void:
 	_update_hud()
 
 
-# 타워를 세우거나 업그레이드했을 때.
-func _on_gold_spent(cost: int) -> void:
+func _on_tower_built(cost: int) -> void:
+	build_sound.play()
 	gold -= cost
 	_update_hud()
 
 
-# 타워를 팔았을 때.
-func _on_gold_refunded(refund: int) -> void:
+func _on_tower_upgraded(cost: int) -> void:
+	upgrade_sound.play()
+	gold -= cost
+	_update_hud()
+
+
+func _on_tower_sold(refund: int) -> void:
+	sell_sound.play()
 	gold += refund
 	_update_hud()
 
@@ -204,6 +217,10 @@ func _finish(won: bool) -> void:
 		result_line = "게임 오버\n웨이브 %d에서 무너졌습니다" % (wave_index + 1)
 	message_label.text = "%s\n%s\nR: 다시 시작    T: 타이틀로" % [result_line, best_line]
 	message_label.show()
+	if won:
+		win_sound.play()
+	else:
+		lose_sound.play()
 
 
 func _update_hud() -> void:

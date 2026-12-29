@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://tower.tscn" id="1_base"]
+[ext_resource type="AudioStream" path="res://freeze.wav" id="2_shot"]
 
 [node name="TowerSlow" instance=ExtResource("1_base")]
 tower_name = "감속"
@@ -11,5 +12,7 @@ fire_interval = 0.8
 splash_radius = 2.5
 slow_factor = 0.5
 slow_time = 2.0
+shot_sound = ExtResource("2_shot")
+shot_volume_db = -14.0
 turret_color = Color(0.3, 0.8, 0.9, 1)
 shot_color = Color(0.4, 0.8, 1, 1)

@@ -33,6 +33,10 @@ const TURRET_SCALE_PER_LEVEL := 0.25
 @export var slow_factor := 1.0
 ## 느려진 상태가 이어지는 시간(초).
 @export var slow_time := 2.0
+## 쏠 때 나는 소리.
+@export var shot_sound: AudioStream
+## 쏘는 소리의 크기(데시벨). 여러 타워가 한꺼번에 쏘므로 작게 둔다.
+@export var shot_volume_db := -16.0
 ## 포탑의 색.
 @export var turret_color := Color(0.2, 0.35, 0.75)
 ## 광선과 폭발 표시의 색.
@@ -53,6 +57,7 @@ var beam_left := 0.0
 @onready var barrel: MeshInstance3D = $Turret/Barrel
 @onready var beam: MeshInstance3D = $Beam
 @onready var blast: MeshInstance3D = $Blast
+@onready var shot_player: AudioStreamPlayer = $ShotSound
 @onready var range_area: Area3D = $Range
 @onready var range_shape: CollisionShape3D = $Range/CollisionShape3D
 @onready var range_disc: MeshInstance3D = $RangeDisc
@@ -61,6 +66,8 @@ var beam_left := 0.0
 func _ready() -> void:
 	total_spent = cost
 	base_damage = damage
+	shot_player.stream = shot_sound
+	shot_player.volume_db = shot_volume_db
 
 	# 감지 범위와 바닥의 사거리 표시를 만들고, 사거리 값에 맞춘다.
 	var shape := CylinderShape3D.new()
@@ -206,6 +213,10 @@ func _fire(target: Enemy) -> void:
 	beam.scale = Vector3(1.0, 1.0, from.distance_to(to))
 	beam.show()
 	beam_left = BEAM_TIME
+
+	# 같은 소리가 기계처럼 반복되지 않도록 높낮이를 조금씩 바꿔서 낸다.
+	shot_player.pitch_scale = randf_range(0.92, 1.08)
+	shot_player.play()
 
 	# 이번 한 발에 맞는 적들. 폭발 범위가 있으면 겨눈 적 주변의 적도 포함한다.
 	var victims: Array[Enemy] = [target]

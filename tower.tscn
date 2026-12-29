@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://tower.gd" id="1_script"]
+[ext_resource type="AudioStream" path="res://shoot.wav" id="2_shot"]
 
 [sub_resource type="StandardMaterial3D" id="base_mat"]
 albedo_color = Color(0.45, 0.5, 0.6, 1)
@@ -37,6 +38,7 @@ albedo_color = Color(0.3, 0.6, 1, 0.12)
 
 [node name="Tower" type="Node3D"]
 script = ExtResource("1_script")
+shot_sound = ExtResource("2_shot")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
@@ -58,6 +60,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
 [node name="Beam" type="MeshInstance3D" parent="."]
 top_level = true
 mesh = SubResource("beam_mesh")
+
+[node name="ShotSound" type="AudioStreamPlayer" parent="."]
 
 [node name="Blast" type="MeshInstance3D" parent="."]
 top_level = true
