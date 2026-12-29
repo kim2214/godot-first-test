@@ -2,23 +2,43 @@ extends Node3D
 ## 사거리 안에 들어온 적을 자동으로 쏘는 타워.
 ## 사거리 감지는 Range(Area3D)가 맡는다. Range는 2번 충돌 레이어(적의 Hitbox)만 살핀다.
 
-# 쏜 자국(광선)이 화면에 남아 있는 시간(초).
-const BEAM_TIME := 0.08
+## 타워의 종류는 인스펙터 값으로 정한다. tower.tscn이 기본 타워이고,
+## tower_splash.tscn / tower_slow.tscn은 이 씬을 상속해서 값만 바꾼 것이다.
+
+# 쏜 자국(광선과 폭발 표시)이 화면에 남아 있는 시간(초).
+const BEAM_TIME := 0.1
 const RANGE_HEIGHT := 4.0
 
+## 화면에 보여 줄 이름.
+@export var tower_name := "기본"
+## 설치에 드는 골드.
+@export var cost := 50
 ## 사거리(미터).
 @export var attack_range := 5.0
 ## 한 발의 피해량.
 @export var damage := 1
 ## 쏘는 간격(초).
 @export var fire_interval := 0.5
+## 맞은 적에게서 이 거리 안에 있는 적도 함께 맞는다. 0이면 겨눈 적 하나만 맞는다.
+@export var splash_radius := 0.0
+## 맞은 적의 속도에 곱하는 값. 1이면 느려지지 않고, 0.5면 절반 속도가 된다.
+@export var slow_factor := 1.0
+## 느려진 상태가 이어지는 시간(초).
+@export var slow_time := 2.0
+## 포탑의 색.
+@export var turret_color := Color(0.2, 0.35, 0.75)
+## 광선과 폭발 표시의 색.
+@export var shot_color := Color(1.0, 0.9, 0.3)
 
 var cooldown := 0.0
 var beam_left := 0.0
 
 @onready var turret: Node3D = $Turret
 @onready var muzzle: Marker3D = $Turret/Muzzle
+@onready var head: MeshInstance3D = $Turret/Head
+@onready var barrel: MeshInstance3D = $Turret/Barrel
 @onready var beam: MeshInstance3D = $Beam
+@onready var blast: MeshInstance3D = $Blast
 @onready var range_area: Area3D = $Range
 @onready var range_shape: CollisionShape3D = $Range/CollisionShape3D
 @onready var range_disc: MeshInstance3D = $RangeDisc
@@ -39,7 +59,30 @@ func _ready() -> void:
 	# 사거리 표시는 평소에는 숨기고, 마우스를 올렸을 때만 보여 준다.
 	range_disc.hide()
 
+	# 종류마다 색이 다르므로 재질을 타워마다 따로 만든다.
+	var turret_material := StandardMaterial3D.new()
+	turret_material.albedo_color = turret_color
+	head.material_override = turret_material
+	barrel.material_override = turret_material
+
+	var beam_material := StandardMaterial3D.new()
+	beam_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam_material.albedo_color = shot_color
+	beam.material_override = beam_material
 	beam.hide()
+
+	# 폭발 범위를 보여 주는 반투명 원판.
+	var blast_material := StandardMaterial3D.new()
+	blast_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	blast_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	blast_material.albedo_color = Color(shot_color, 0.4)
+	var blast_mesh := CylinderMesh.new()
+	blast_mesh.top_radius = splash_radius
+	blast_mesh.bottom_radius = splash_radius
+	blast_mesh.height = 0.05
+	blast_mesh.material = blast_material
+	blast.mesh = blast_mesh
+	blast.hide()
 
 
 func _process(delta: float) -> void:
@@ -50,6 +93,7 @@ func _process(delta: float) -> void:
 		beam_left -= delta
 		if beam_left <= 0.0:
 			beam.hide()
+			blast.hide()
 
 	var target := _pick_target()
 	if target == null:
@@ -72,15 +116,22 @@ func set_range_visible(shown: bool) -> void:
 
 
 # 사거리 안의 적 가운데 길을 가장 많이 걸어온(도착점에 가장 가까운) 적을 고른다.
+# 감속 타워는 아직 느려지지 않은 적을 먼저 고른다.
 func _pick_target() -> Enemy:
 	var best: Enemy = null
 	for area in range_area.get_overlapping_areas():
 		var enemy := area.get_parent() as Enemy
 		if enemy == null or enemy.is_queued_for_deletion():
 			continue
-		if best == null or enemy.progress > best.progress:
+		if best == null or _is_better_target(enemy, best):
 			best = enemy
 	return best
+
+
+func _is_better_target(enemy: Enemy, best: Enemy) -> bool:
+	if slow_factor < 1.0 and enemy.is_slowed() != best.is_slowed():
+		return not enemy.is_slowed()
+	return enemy.progress > best.progress
 
 
 func _fire(target: Enemy) -> void:
@@ -93,4 +144,22 @@ func _fire(target: Enemy) -> void:
 	beam.show()
 	beam_left = BEAM_TIME
 
-	target.take_damage(damage)
+	# 이번 한 발에 맞는 적들. 폭발 범위가 있으면 겨눈 적 주변의 적도 포함한다.
+	var victims: Array[Enemy] = [target]
+	if splash_radius > 0.0:
+		victims.clear()
+		var center := target.global_position
+		for node in get_tree().get_nodes_in_group("enemies"):
+			var enemy := node as Enemy
+			if enemy == null or enemy.is_queued_for_deletion():
+				continue
+			if enemy.global_position.distance_to(center) <= splash_radius:
+				victims.append(enemy)
+		blast.global_position = center + Vector3.UP * 0.2
+		blast.show()
+
+	for enemy in victims:
+		if slow_factor < 1.0:
+			enemy.apply_slow(slow_factor, slow_time)
+		if damage > 0:
+			enemy.take_damage(damage)

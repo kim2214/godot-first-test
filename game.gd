@@ -43,6 +43,7 @@ var finished := false
 @onready var gold_label: Label = $HUD/GoldLabel
 @onready var wave_label: Label = $HUD/WaveLabel
 @onready var status_label: Label = $HUD/StatusLabel
+@onready var tower_label: Label = $HUD/TowerLabel
 @onready var message_label: Label = $HUD/MessageLabel
 @onready var hit_sound: AudioStreamPlayer = $HitSound
 @onready var kill_sound: AudioStreamPlayer = $KillSound
@@ -52,6 +53,7 @@ func _ready() -> void:
 	# 웨이브가 진행되는 동안 타이머가 울릴 때마다 적을 한 마리씩 내보낸다.
 	spawn_timer.timeout.connect(_spawn_enemy)
 	builder.tower_built.connect(_on_tower_built)
+	builder.selection_changed.connect(_update_hud)
 	message_label.hide()
 	_update_hud()
 
@@ -93,7 +95,6 @@ func _spawn_enemy() -> void:
 	enemy.speed = wave["speed"]
 	enemy.reached_goal.connect(_on_enemy_reached_goal)
 	enemy.died.connect(_on_enemy_died)
-	enemy.add_to_group("enemies")
 	# 길의 자식으로 넣으면 길의 시작점에서부터 걷기 시작한다.
 	enemy_path.add_child(enemy)
 
@@ -164,7 +165,14 @@ func _update_hud() -> void:
 	gold_label.text = "골드: %d" % gold
 	wave_label.text = "웨이브: %d / %d" % [maxi(wave_index + 1, 0), WAVES.size()]
 	# 골드가 모자라면 설치 미리보기가 빨갛게 바뀌도록 알려 준다.
-	builder.affordable = gold >= builder.TOWER_COST
+	builder.gold = gold
+
+	# 타워 종류 목록. 지금 고른 종류 앞에 ▶를 붙인다.
+	var parts: Array[String] = []
+	for i in builder.tower_count():
+		var mark := "▶" if i == builder.selected else "  "
+		parts.append("%s%d %s (%d골드)" % [mark, i + 1, builder.tower_name(i), builder.tower_cost(i)])
+	tower_label.text = "      ".join(parts)
 
 	if finished:
 		status_label.text = ""

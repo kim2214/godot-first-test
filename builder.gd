@@ -1,13 +1,20 @@
 extends Node3D
 ## 마우스로 타워를 설치한다.
 ## 바닥을 2m짜리 칸으로 나누고, 마우스가 가리키는 칸에 설치 미리보기를 보여 준다.
-## 골드는 game.gd가 관리한다. 여기서는 affordable 값만 보고 설치 가능 여부를 정한다.
+## 숫자 키 1, 2, 3으로 세울 타워의 종류를 고른다.
+## 골드는 game.gd가 관리한다. 여기서는 gold 값만 보고 설치 가능 여부를 정한다.
 
 ## 타워를 하나 세웠을 때 알린다. game.gd가 이 신호를 받고 골드를 깎는다.
 signal tower_built(cost: int)
+## 고른 타워 종류가 바뀌었을 때 알린다.
+signal selection_changed
 
-const TOWER_SCENE := preload("res://tower.tscn")
-const TOWER_COST := 50
+# 세울 수 있는 타워 종류. 순서대로 숫자 키 1, 2, 3에 대응한다.
+const TOWER_SCENES: Array[PackedScene] = [
+	preload("res://tower.tscn"),
+	preload("res://tower_splash.tscn"),
+	preload("res://tower_slow.tscn"),
+]
 const CELL_SIZE := 2.0
 # 맵 중심에서 가장 바깥 칸까지의 칸 수. (바닥이 30m이므로 가운데 칸 + 양쪽 7칸)
 const MAX_CELL := 7
@@ -20,8 +27,10 @@ const COLOR_BLOCKED := Color(0.95, 0.3, 0.3, 0.55)
 ## 타워를 세울 수 없는 길.
 @export var enemy_path: EnemyPath
 
-## 골드가 타워 값 이상 있는지. game.gd가 골드가 바뀔 때마다 갱신한다.
-var affordable := true
+## 지금 가진 골드. game.gd가 골드가 바뀔 때마다 갱신한다.
+var gold := 0
+## 지금 고른 타워 종류(TOWER_SCENES에서의 순서).
+var selected := 0
 # 칸(Vector2i) -> 그 칸에 세워진 타워.
 var towers := {}
 # 지금 마우스가 가리키는 칸. 맵 밖이면 has_cell이 false다.
@@ -30,18 +39,21 @@ var hovered_cell := Vector2i.ZERO
 # 사거리를 보여 주고 있는 기존 타워.
 var hovered_tower: Node3D = null
 
-var ghost: Node3D
+# 종류별 미리보기 타워. 이름과 값도 여기서 읽는다.
+var ghosts: Array[Node3D] = []
 var marker: MeshInstance3D
 var marker_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
 	# 미리보기용 타워: 모양과 사거리만 보여 주고, 적을 쏘지는 않는다.
-	ghost = TOWER_SCENE.instantiate()
-	add_child(ghost)
-	ghost.process_mode = Node.PROCESS_MODE_DISABLED
-	ghost.set_range_visible(true)
-	ghost.hide()
+	for scene in TOWER_SCENES:
+		var ghost: Node3D = scene.instantiate()
+		add_child(ghost)
+		ghost.process_mode = Node.PROCESS_MODE_DISABLED
+		ghost.set_range_visible(true)
+		ghost.hide()
+		ghosts.append(ghost)
 
 	# 칸 표시: 설치할 수 있으면 초록, 없으면 빨강.
 	marker_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -66,14 +78,14 @@ func _process(_delta: float) -> void:
 	_set_hovered_tower(existing)
 
 	# 맵 밖이거나 이미 타워가 있는 칸에서는 미리보기를 숨긴다.
+	_hide_ghosts()
 	if not has_cell or existing != null:
-		ghost.hide()
 		marker.hide()
 		return
 
 	var center := _cell_center(hovered_cell)
-	ghost.position = center
-	ghost.show()
+	ghosts[selected].position = center
+	ghosts[selected].show()
 	marker.position = center + Vector3.UP * 0.14
 	marker_material.albedo_color = COLOR_OK if _can_build(hovered_cell) else COLOR_BLOCKED
 	marker.show()
@@ -83,6 +95,29 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		if has_cell and _can_build(hovered_cell):
 			_build(hovered_cell)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		# KEY_1, KEY_2, KEY_3 ... 은 숫자가 연속이라 빼기로 순서를 구할 수 있다.
+		var index: int = event.physical_keycode - KEY_1
+		if index >= 0 and index < TOWER_SCENES.size():
+			select(index)
+
+
+## 세울 타워 종류를 고른다.
+func select(index: int) -> void:
+	selected = index
+	selection_changed.emit()
+
+
+func tower_count() -> int:
+	return ghosts.size()
+
+
+func tower_name(index: int) -> String:
+	return ghosts[index].tower_name
+
+
+func tower_cost(index: int) -> int:
+	return ghosts[index].cost
 
 
 ## 설치 기능을 켜거나 끈다. 게임이 끝나면 game.gd가 꺼 준다.
@@ -91,23 +126,28 @@ func set_enabled(enabled: bool) -> void:
 	set_process_unhandled_input(enabled)
 	if not enabled:
 		has_cell = false
-		ghost.hide()
+		_hide_ghosts()
 		marker.hide()
 		_set_hovered_tower(null)
 
 
 func _can_build(cell: Vector2i) -> bool:
-	if not affordable or towers.has(cell):
+	if gold < tower_cost(selected) or towers.has(cell):
 		return false
 	return not enemy_path.is_near_road(_cell_center(cell), ROAD_MARGIN)
 
 
 func _build(cell: Vector2i) -> void:
-	var tower: Node3D = TOWER_SCENE.instantiate()
+	var tower: Node3D = TOWER_SCENES[selected].instantiate()
 	tower.position = _cell_center(cell)
 	add_child(tower)
 	towers[cell] = tower
-	tower_built.emit(TOWER_COST)
+	tower_built.emit(tower.cost)
+
+
+func _hide_ghosts() -> void:
+	for ghost in ghosts:
+		ghost.hide()
 
 
 func _cell_center(cell: Vector2i) -> Vector3:
