@@ -6,6 +6,7 @@
 [ext_resource type="AudioStream" uid="uid://c54lmhaccfgci" path="res://hit.wav" id="4_hit"]
 [ext_resource type="AudioStream" path="res://coin.wav" id="5_coin"]
 [ext_resource type="Script" path="res://builder.gd" id="6_builder"]
+[ext_resource type="Script" path="res://controls.gd" id="7_controls"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 
@@ -135,17 +136,57 @@ theme_override_font_sizes/font_size = 22
 text = "기본 1단계"
 horizontal_alignment = 1
 
-[node name="TowerLabel" type="Label" parent="HUD"]
+[node name="TowerButtons" type="HBoxContainer" parent="HUD"]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 20.0
-offset_top = -90.0
-offset_right = 1100.0
-offset_bottom = -54.0
+offset_top = -122.0
+offset_right = 600.0
+offset_bottom = -58.0
 grow_vertical = 0
-theme_override_font_sizes/font_size = 24
-text = "▶1 기본 (50골드)"
+theme_override_constants/separation = 10
+
+[node name="Controls" type="HBoxContainer" parent="HUD" node_paths=PackedStringArray("pause_label")]
+process_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -300.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = 58.0
+grow_horizontal = 0
+theme_override_constants/separation = 10
+alignment = 2
+script = ExtResource("7_controls")
+pause_label = NodePath("../PauseLabel")
+
+[node name="PauseButton" type="Button" parent="HUD/Controls"]
+custom_minimum_size = Vector2(128, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "일시정지 (P)"
+
+[node name="SpeedButton" type="Button" parent="HUD/Controls"]
+custom_minimum_size = Vector2(128, 44)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "속도 ×1 (F)"
+
+[node name="PauseLabel" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 56
+text = "일시정지"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="HelpLabel" type="Label" parent="HUD" unique_id=569298652]
 anchors_preset = 2
@@ -157,4 +198,4 @@ offset_right = 1100.0
 offset_bottom = -16.0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
-text = "설치: 좌클릭    타워 선택: 1 · 2 · 3    웨이브 바로 시작: Space    화면 이동: WASD / 방향키    확대·축소: 휠    다시 시작: R    타이틀: T"
+text = "설치: 좌클릭    타워: 1 · 2 · 3    웨이브 시작: Space    일시정지: P    2배속: F    이동: WASD    줌: 휠    다시 시작: R    타이틀: T"

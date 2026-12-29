@@ -76,6 +76,9 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var ground: Variant = _mouse_on_ground()
+	# 마우스가 버튼 위에 있을 때는 그 뒤의 바닥을 가리키는 것으로 치지 않는다.
+	if get_viewport().gui_get_hovered_control() != null:
+		ground = null
 	has_cell = false
 	if ground != null:
 		hovered_cell = Vector2i(roundi(ground.x / CELL_SIZE), roundi(ground.z / CELL_SIZE))

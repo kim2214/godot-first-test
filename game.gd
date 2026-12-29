@@ -10,8 +10,9 @@ const ENEMY_SCENES := {
 }
 # 화면에 보여 줄 종류 이름.
 const ENEMY_NAMES := {"normal": "기본", "fast": "빠름", "tank": "단단함", "boss": "보스"}
-const TITLE_SCENE := "res://title.tscn"
 const START_LIVES := 20
+# 고른 타워 버튼의 글자색.
+const SELECTED_COLOR := Color(1.0, 0.85, 0.2)
 const START_GOLD := 100
 # 첫 웨이브가 시작되기 전에 타워를 놓을 시간(초).
 const FIRST_WAVE_DELAY := 10.0
@@ -53,7 +54,7 @@ var finished := false
 @onready var gold_label: Label = $HUD/GoldLabel
 @onready var wave_label: Label = $HUD/WaveLabel
 @onready var status_label: Label = $HUD/StatusLabel
-@onready var tower_label: Label = $HUD/TowerLabel
+@onready var tower_buttons: HBoxContainer = $HUD/TowerButtons
 @onready var hover_label: Label = $HUD/HoverLabel
 @onready var message_label: Label = $HUD/MessageLabel
 @onready var hit_sound: AudioStreamPlayer = $HitSound
@@ -68,9 +69,28 @@ func _ready() -> void:
 	builder.tower_sold.connect(_on_gold_refunded)
 	builder.hover_changed.connect(_on_hover_changed)
 	hover_label.text = ""
+	_create_tower_buttons()
 	builder.selection_changed.connect(_update_hud)
 	message_label.hide()
 	_update_hud()
+
+
+# 타워 종류마다 버튼을 하나씩 만든다. 누르면 숫자 키를 누른 것과 똑같이 그 종류를 고른다.
+func _create_tower_buttons() -> void:
+	for i in builder.tower_count():
+		var button := Button.new()
+		button.text = "%d  %s\n%d골드" % [i + 1, builder.tower_name(i), builder.tower_cost(i)]
+		button.custom_minimum_size = Vector2(130, 64)
+		button.add_theme_font_size_override("font_size", 20)
+		button.toggle_mode = true
+		# 고른 종류는 글자를 노랗게 해서 눈에 띄게 한다.
+		for color_name in ["font_pressed_color", "font_hover_pressed_color"]:
+			button.add_theme_color_override(color_name, SELECTED_COLOR)
+		# 버튼이 키보드 포커스를 가져가면 Space가 버튼을 눌러 버리므로 막아 둔다.
+		button.focus_mode = Control.FOCUS_NONE
+		# bind(i)는 "이 버튼은 i번"이라는 값을 함께 넘기게 해 준다.
+		button.pressed.connect(builder.select.bind(i))
+		tower_buttons.add_child(button)
 
 
 func _process(delta: float) -> void:
@@ -84,11 +104,7 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_R:
-			get_tree().reload_current_scene()
-		elif event.physical_keycode == KEY_T:
-			get_tree().change_scene_to_file(TITLE_SCENE)
-		elif event.physical_keycode == KEY_SPACE and not finished and countdown_left > 0.0:
+		if event.physical_keycode == KEY_SPACE and not finished and countdown_left > 0.0:
 			# 기다리지 않고 다음 웨이브를 바로 부른다.
 			_start_wave()
 
@@ -197,12 +213,11 @@ func _update_hud() -> void:
 	# 골드가 모자라면 설치 미리보기가 빨갛게 바뀌도록 알려 준다.
 	builder.gold = gold
 
-	# 타워 종류 목록. 지금 고른 종류 앞에 ▶를 붙인다.
-	var parts: Array[String] = []
-	for i in builder.tower_count():
-		var mark := "▶" if i == builder.selected else "  "
-		parts.append("%s%d %s (%d골드)" % [mark, i + 1, builder.tower_name(i), builder.tower_cost(i)])
-	tower_label.text = "      ".join(parts)
+	# 타워 버튼: 지금 고른 종류는 눌린 모양으로, 골드가 모자란 종류는 흐리게 보여 준다.
+	for i in tower_buttons.get_child_count():
+		var button: Button = tower_buttons.get_child(i)
+		button.set_pressed_no_signal(i == builder.selected)
+		button.modulate.a = 1.0 if gold >= builder.tower_cost(i) else 0.45
 
 	if finished:
 		status_label.text = ""
