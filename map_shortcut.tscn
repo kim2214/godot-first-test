@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game.tscn" id="1_base"]
+
+[sub_resource type="Curve3D" id="path_curve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -13, 0, -8, 0, 0, 0, 0, 0, 0, 0, 0, -8, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 13, 0, 6),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="StandardMaterial3D" id="floor_mat"]
+albedo_color = Color(0.38, 0.38, 0.46, 1)
+
+[node name="MapShortcut" instance=ExtResource("1_base")]
+map_id = "shortcut"
+
+[node name="Mesh" parent="Floor"]
+material_override = SubResource("floor_mat")
+
+[node name="EnemyPath" parent="."]
+curve = SubResource("path_curve")
+road_color = Color(0.72, 0.64, 0.55, 1)

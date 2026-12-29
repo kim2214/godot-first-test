@@ -141,6 +141,14 @@ offset_bottom = 132.0
 theme_override_font_sizes/font_size = 28
 text = "웨이브: 0 / 8"
 
+[node name="MapLabel" type="Label" parent="HUD"]
+offset_left = 20.0
+offset_top = 132.0
+offset_right = 320.0
+offset_bottom = 164.0
+theme_override_font_sizes/font_size = 20
+text = "맵: 꼬불길"
+
 [node name="StatusLabel" type="Label" parent="HUD"]
 anchors_preset = 10
 anchor_right = 1.0

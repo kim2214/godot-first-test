@@ -1,6 +1,7 @@
 extends Node3D
 
 const Records := preload("res://records.gd")
+const Maps := preload("res://maps.gd")
 const DEATH_EFFECT := preload("res://death_effect.tscn")
 # 적의 종류. 웨이브 목록에서는 여기의 이름("normal" 등)으로 가리킨다.
 const ENEMY_SCENES := {
@@ -41,6 +42,9 @@ const WAVES: Array[Dictionary] = [
 	{"interval": 0.8, "health_scale": 3.4, "spawns": [["normal", 15], ["tank", 5], ["boss", 1]]},
 ]
 
+## 이 씬이 어느 맵인지. maps.gd에 적은 이름과 같아야 한다.
+@export var map_id := "zigzag"
+
 var lives := START_LIVES
 var gold := START_GOLD
 # 지금 진행 중인(또는 방금 끝난) 웨이브의 번호. 0부터 세고, 시작 전에는 -1이다.
@@ -64,6 +68,7 @@ var hurt_tween: Tween
 @onready var life_label: Label = $HUD/LifeLabel
 @onready var gold_label: Label = $HUD/GoldLabel
 @onready var wave_label: Label = $HUD/WaveLabel
+@onready var map_label: Label = $HUD/MapLabel
 @onready var status_label: Label = $HUD/StatusLabel
 @onready var tower_buttons: HBoxContainer = $HUD/TowerButtons
 @onready var hover_label: Label = $HUD/HoverLabel
@@ -86,6 +91,7 @@ func _ready() -> void:
 	builder.tower_sold.connect(_on_tower_sold)
 	builder.hover_changed.connect(_on_hover_changed)
 	hover_label.text = ""
+	map_label.text = "맵: %s" % Maps.MAPS[map_id]["name"]
 	_create_tower_buttons()
 	builder.selection_changed.connect(_update_hud)
 	message_label.hide()
@@ -236,8 +242,9 @@ func _finish(won: bool) -> void:
 	# 끝까지 막아 낸 웨이브 수. 게임 오버라면 진행 중이던 웨이브는 세지 않는다.
 	var waves_cleared := WAVES.size() if won else wave_index
 	var best_line := "최고 기록 갱신!"
-	if not Records.submit(waves_cleared, lives):
-		var best := Records.load_best()
+	var record_section: String = Maps.MAPS[map_id]["record"]
+	if not Records.submit(record_section, waves_cleared, lives):
+		var best := Records.load_best(record_section)
 		if best.is_empty():
 			best_line = "최고 기록: 아직 없음"
 		else:
