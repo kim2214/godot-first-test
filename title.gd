@@ -25,9 +25,14 @@ func _add_map_button(map: Dictionary) -> void:
 	if not best.is_empty():
 		record_text = "최고: 웨이브 %d (생명 %d)" % [best["waves"], best["lives"]]
 
+	# 무한 모드 기록은 있을 때만 한 줄 더 보여 준다.
+	var endless := Records.load_endless(map["record"])
+	if endless > 0:
+		record_text += "\n무한: 웨이브 %d" % endless
+
 	var button := Button.new()
 	button.text = "%s\n%s\n%s" % [map["name"], map["level"], record_text]
-	button.custom_minimum_size = Vector2(280, 130)
+	button.custom_minimum_size = Vector2(280, 160)
 	button.add_theme_font_size_override("font_size", 22)
 	button.pressed.connect(_on_map_pressed.bind(map["scene"]))
 	map_buttons.add_child(button)

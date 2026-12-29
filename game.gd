@@ -42,6 +42,12 @@ const WAVES: Array[Dictionary] = [
 	{"interval": 0.8, "health_scale": 3.4, "spawns": [["normal", 15], ["tank", 5], ["boss", 1]]},
 ]
 
+# 무한 모드(마지막 웨이브를 깬 뒤 이어지는 웨이브)의 적 체력. 웨이브마다 이 값을 거듭 곱한다.
+const ENDLESS_HEALTH_GROWTH := 1.2
+# 무한 모드에서 적이 나오는 간격이 웨이브마다 줄어드는 정도와, 더는 줄지 않는 값(초).
+const ENDLESS_INTERVAL_STEP := 0.03
+const ENDLESS_INTERVAL_MIN := 0.4
+
 ## 이 씬이 어느 맵인지. maps.gd에 적은 이름과 같아야 한다.
 @export var map_id := "zigzag"
 
@@ -57,6 +63,9 @@ var enemies_alive := 0
 var countdown_left := FIRST_WAVE_DELAY
 # 게임 오버나 클리어로 끝났는지.
 var finished := false
+# 무한 모드로 이어서 하는 중인지, 그리고 그동안 무한 모드 기록을 새로 세웠는지.
+var endless := false
+var endless_record_broken := false
 # 붉은 화면을 맑게 되돌리는 트윈.
 var hurt_tween: Tween
 
@@ -73,6 +82,7 @@ var hurt_tween: Tween
 @onready var tower_buttons: HBoxContainer = $HUD/TowerButtons
 @onready var hover_label: Label = $HUD/HoverLabel
 @onready var message_label: Label = $HUD/MessageLabel
+@onready var endless_button: Button = $HUD/EndlessButton
 @onready var hit_sound: AudioStreamPlayer = $HitSound
 @onready var kill_sound: AudioStreamPlayer = $KillSound
 @onready var build_sound: AudioStreamPlayer = $BuildSound
@@ -95,6 +105,8 @@ func _ready() -> void:
 	_create_tower_buttons()
 	builder.selection_changed.connect(_update_hud)
 	message_label.hide()
+	endless_button.hide()
+	endless_button.pressed.connect(_continue_endless)
 	_update_hud()
 
 
@@ -130,12 +142,49 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.physical_keycode == KEY_SPACE and not finished and countdown_left > 0.0:
 			# 기다리지 않고 다음 웨이브를 바로 부른다.
 			_start_wave()
+		elif event.physical_keycode == KEY_E and endless_button.visible:
+			_continue_endless()
+
+
+# 클리어한 뒤 타워, 골드, 생명을 그대로 둔 채 무한 모드로 이어 간다.
+func _continue_endless() -> void:
+	endless = true
+	finished = false
+	message_label.hide()
+	endless_button.hide()
+	builder.set_enabled(true)
+	countdown_left = WAVE_BREAK
+	_update_hud()
+
+
+# index번 웨이브의 내용. 목록에 없는 뒤쪽 웨이브는 규칙에 따라 만든다.
+# 무작위를 쓰지 않으므로 같은 번호의 웨이브는 언제나 같고, 기록을 공평하게 견줄 수 있다.
+func _get_wave(index: int) -> Dictionary:
+	if index < WAVES.size():
+		return WAVES[index]
+	# 무한 모드의 몇 번째 웨이브인지. 1부터 센다.
+	var n := index - WAVES.size() + 1
+	var last := WAVES[WAVES.size() - 1]
+	# 빠른 적 -> 단단한 적 -> 보스 순서로 되풀이하고, 갈수록 수가 늘어난다.
+	var spawns := []
+	match n % 3:
+		1:
+			spawns = [["fast", 14 + n * 2], ["normal", 8 + n]]
+		2:
+			spawns = [["tank", 8 + n], ["normal", 10 + n]]
+		0:
+			spawns = [["normal", 12 + n], ["tank", 4 + n], ["boss", n / 3]]
+	return {
+		"interval": maxf(last["interval"] - ENDLESS_INTERVAL_STEP * n, ENDLESS_INTERVAL_MIN),
+		"health_scale": last["health_scale"] * pow(ENDLESS_HEALTH_GROWTH, n),
+		"spawns": spawns,
+	}
 
 
 func _start_wave() -> void:
 	countdown_left = 0.0
 	wave_index += 1
-	var wave := WAVES[wave_index]
+	var wave := _get_wave(wave_index)
 	# [종류, 수] 목록을 한 마리씩 풀어서 줄을 세운다.
 	spawn_queue.clear()
 	for spawn in wave["spawns"]:
@@ -148,7 +197,7 @@ func _start_wave() -> void:
 
 
 func _spawn_enemy() -> void:
-	var wave := WAVES[wave_index]
+	var wave := _get_wave(wave_index)
 	var type: String = spawn_queue.pop_front()
 	var enemy: Enemy = ENEMY_SCENES[type].instantiate()
 	enemy.max_health = roundi(enemy.max_health * wave["health_scale"])
@@ -201,7 +250,11 @@ func _on_enemy_died(reward: int, enemy: Enemy) -> void:
 func _on_enemy_gone() -> void:
 	enemies_alive -= 1
 	if not finished and spawn_queue.is_empty() and enemies_alive <= 0:
-		if wave_index >= WAVES.size() - 1:
+		if endless:
+			# 도중에 그만두어도 기록이 남도록 웨이브를 막을 때마다 저장한다.
+			if Records.submit_endless(_record_section(), wave_index + 1):
+				endless_record_broken = true
+		if wave_index == WAVES.size() - 1:
 			_finish(true)
 		else:
 			countdown_left = WAVE_BREAK
@@ -239,12 +292,15 @@ func _finish(won: bool) -> void:
 	# 남아 있는 적을 모두 치운다.
 	get_tree().call_group("enemies", "queue_free")
 
+	if endless:
+		_show_endless_result()
+		return
+
 	# 끝까지 막아 낸 웨이브 수. 게임 오버라면 진행 중이던 웨이브는 세지 않는다.
 	var waves_cleared := WAVES.size() if won else wave_index
 	var best_line := "최고 기록 갱신!"
-	var record_section: String = Maps.MAPS[map_id]["record"]
-	if not Records.submit(record_section, waves_cleared, lives):
-		var best := Records.load_best(record_section)
+	if not Records.submit(_record_section(), waves_cleared, lives):
+		var best := Records.load_best(_record_section())
 		if best.is_empty():
 			best_line = "최고 기록: 아직 없음"
 		else:
@@ -257,14 +313,34 @@ func _finish(won: bool) -> void:
 	message_label.show()
 	if won:
 		win_sound.play()
+		endless_button.show()
 	else:
 		lose_sound.play()
+
+
+# 무한 모드가 끝났을 때(게임 오버)의 결과를 보여 준다. 기록은 웨이브를 막을 때마다 이미 저장했다.
+func _show_endless_result() -> void:
+	var best_line := "무한 모드 최고 기록 갱신!"
+	if not endless_record_broken:
+		var best := Records.load_endless(_record_section())
+		best_line = "무한 모드 최고 기록: %s" % ("웨이브 %d" % best if best > 0 else "아직 없음")
+	message_label.text = "무한 모드 종료\n웨이브 %d까지 막았습니다\n%s\nR: 다시 시작    T: 타이틀로" % [wave_index, best_line]
+	message_label.show()
+	lose_sound.play()
+
+
+# 이 맵의 기록을 저장하는 섹션 이름.
+func _record_section() -> String:
+	return Maps.MAPS[map_id]["record"]
 
 
 func _update_hud() -> void:
 	life_label.text = "생명: %d" % lives
 	gold_label.text = "골드: %d" % gold
-	wave_label.text = "웨이브: %d / %d" % [maxi(wave_index + 1, 0), WAVES.size()]
+	if endless:
+		wave_label.text = "웨이브: %d (무한)" % (wave_index + 1)
+	else:
+		wave_label.text = "웨이브: %d / %d" % [wave_index + 1, WAVES.size()]
 	# 골드가 모자라면 설치 미리보기가 빨갛게 바뀌도록 알려 준다.
 	builder.gold = gold
 
@@ -285,6 +361,6 @@ func _update_hud() -> void:
 # 그 웨이브에 어떤 적이 몇 마리 나오는지 한 줄로 알려 준다. 예: "기본 8 · 빠름 5"
 func _describe_wave(index: int) -> String:
 	var parts: Array[String] = []
-	for spawn in WAVES[index]["spawns"]:
+	for spawn in _get_wave(index)["spawns"]:
 		parts.append("%s %d" % [ENEMY_NAMES[spawn[0]], spawn[1]])
 	return " · ".join(parts)

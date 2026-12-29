@@ -38,3 +38,22 @@ static func submit(section: String, waves: int, lives: int) -> bool:
 	config.set_value(section, "lives", lives)
 	config.save(SAVE_PATH)
 	return true
+
+
+## 무한 모드에서 가장 멀리 막아 낸 웨이브. 기록이 없으면 0.
+static func load_endless(section: String) -> int:
+	var config := ConfigFile.new()
+	if config.load(SAVE_PATH) != OK:
+		return 0
+	return int(config.get_value(section, "endless", 0))
+
+
+## 무한 모드 기록이 더 좋아졌으면 저장하고 true를 돌려준다.
+static func submit_endless(section: String, waves: int) -> bool:
+	if waves <= load_endless(section):
+		return false
+	var config := ConfigFile.new()
+	config.load(SAVE_PATH)
+	config.set_value(section, "endless", waves)
+	config.save(SAVE_PATH)
+	return true
