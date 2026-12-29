@@ -1,6 +1,7 @@
 extends Node3D
 
 const Records := preload("res://records.gd")
+const DEATH_EFFECT := preload("res://death_effect.tscn")
 # 적의 종류. 웨이브 목록에서는 여기의 이름("normal" 등)으로 가리킨다.
 const ENEMY_SCENES := {
 	"normal": preload("res://enemy.tscn"),
@@ -18,6 +19,12 @@ const START_GOLD := 100
 const FIRST_WAVE_DELAY := 10.0
 # 웨이브와 웨이브 사이에 쉬는 시간(초).
 const WAVE_BREAK := 6.0
+# 생명이 깎일 때 화면이 붉어지는 정도(0~1)와, 다시 맑아지는 데 걸리는 시간(초).
+const HURT_ALPHA := 0.25
+const HURT_TIME := 0.4
+# 화면이 흔들리는 폭(미터). 보스가 쓰러지거나 도착하면 크게 흔든다.
+const SHAKE_SMALL := 0.25
+const SHAKE_BIG := 0.6
 
 # 웨이브 목록. 줄을 추가하면 웨이브가 늘어난다.
 # interval: 적이 나오는 간격(초)
@@ -46,10 +53,14 @@ var enemies_alive := 0
 var countdown_left := FIRST_WAVE_DELAY
 # 게임 오버나 클리어로 끝났는지.
 var finished := false
+# 붉은 화면을 맑게 되돌리는 트윈.
+var hurt_tween: Tween
 
 @onready var enemy_path: Path3D = $EnemyPath
 @onready var builder: Node3D = $Builder
 @onready var spawn_timer: Timer = $SpawnTimer
+@onready var camera_rig: Node3D = $CameraRig
+@onready var hurt_flash: ColorRect = $HUD/HurtFlash
 @onready var life_label: Label = $HUD/LifeLabel
 @onready var gold_label: Label = $HUD/GoldLabel
 @onready var wave_label: Label = $HUD/WaveLabel
@@ -136,7 +147,8 @@ func _spawn_enemy() -> void:
 	var enemy: Enemy = ENEMY_SCENES[type].instantiate()
 	enemy.max_health = roundi(enemy.max_health * wave["health_scale"])
 	enemy.reached_goal.connect(_on_enemy_reached_goal)
-	enemy.died.connect(_on_enemy_died)
+	# bind(enemy)로 누가 쓰러졌는지도 함께 넘겨서, 그 자리에 효과를 만들 수 있게 한다.
+	enemy.died.connect(_on_enemy_died.bind(enemy))
 	# 길의 자식으로 넣으면 길의 시작점에서부터 걷기 시작한다.
 	enemy_path.add_child(enemy)
 
@@ -149,13 +161,32 @@ func _spawn_enemy() -> void:
 func _on_enemy_reached_goal(lives_cost: int) -> void:
 	lives = maxi(lives - lives_cost, 0)
 	hit_sound.play()
+	_play_hurt_effect(lives_cost)
 	if lives <= 0:
 		_finish(false)
 	_on_enemy_gone()
 
 
-func _on_enemy_died(reward: int) -> void:
+# 생명이 깎였다는 것을 화면 전체로 알린다: 잠깐 붉어지고 흔들린다.
+func _play_hurt_effect(lives_cost: int) -> void:
+	camera_rig.shake(SHAKE_BIG if lives_cost > 1 else SHAKE_SMALL)
+	# 연달아 깎이면 앞의 트윈을 멈추고 처음부터 다시 붉어지게 한다.
+	if hurt_tween != null:
+		hurt_tween.kill()
+	hurt_flash.color.a = HURT_ALPHA
+	hurt_tween = create_tween()
+	hurt_tween.tween_property(hurt_flash, "color:a", 0.0, HURT_TIME)
+
+
+func _on_enemy_died(reward: int, enemy: Enemy) -> void:
 	kill_sound.play()
+	var effect := DEATH_EFFECT.instantiate()
+	add_child(effect)
+	effect.global_position = enemy.global_position
+	effect.play(enemy.body_color, enemy.body_scale, reward)
+	# 생명을 여럿 깎는 적(보스)을 쓰러뜨리면 화면도 흔든다.
+	if enemy.lives_cost > 1:
+		camera_rig.shake(SHAKE_BIG)
 	gold += reward
 	_on_enemy_gone()
 

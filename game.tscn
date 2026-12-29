@@ -110,6 +110,13 @@ current = true
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1817018240]
 
+[node name="HurtFlash" type="ColorRect" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.9, 0.1, 0.1, 0)
+
 [node name="LifeLabel" type="Label" parent="HUD"]
 offset_left = 20.0
 offset_top = 16.0

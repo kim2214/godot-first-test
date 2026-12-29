@@ -14,6 +14,9 @@ signal died(reward: int)
 const SLOW_MATERIAL := preload("res://enemy_slow_material.tres")
 # 크기가 1일 때 체력 막대가 떠 있는 높이.
 const HEALTH_BAR_HEIGHT := 1.7
+# 맞았을 때 하얗게 번쩍이는 시간(초)과, 그 순간 몸이 부푸는 정도.
+const FLASH_TIME := 0.08
+const FLASH_SCALE := 0.15
 
 ## 걷는 속도(초당 미터).
 @export var speed := 3.0
@@ -32,8 +35,12 @@ var health := 0
 # 느려진 상태가 끝나기까지 남은 시간(초)과, 그동안 속도에 곱하는 값.
 var slow_left := 0.0
 var slow_factor := 1.0
+# 번쩍임이 끝나기까지 남은 시간(초).
+var flash_left := 0.0
 # 평소에 몸에 씌우는, 종류별 색의 재질.
 var normal_material := StandardMaterial3D.new()
+# 맞은 순간에 씌우는, 하얗게 밝힌 재질.
+var flash_material := StandardMaterial3D.new()
 
 @onready var visual: Node3D = $Visual
 @onready var body: MeshInstance3D = $Visual/Body
@@ -48,8 +55,8 @@ func _ready() -> void:
 
 	# 종류에 맞는 색과 크기를 입힌다.
 	normal_material.albedo_color = body_color
-	body.material_override = normal_material
-	visual.scale = Vector3.ONE * body_scale
+	flash_material.albedo_color = body_color.lerp(Color.WHITE, 0.75)
+	_update_look()
 	health_bar.position.y = HEALTH_BAR_HEIGHT * body_scale
 
 	# 체력 막대는 한 번이라도 맞은 뒤에만 보여 준다.
@@ -63,7 +70,10 @@ func _process(delta: float) -> void:
 		current_speed *= slow_factor
 		if slow_left <= 0.0:
 			# 느려진 상태가 끝나면 원래 색으로 돌아온다.
-			body.material_override = normal_material
+			_update_look()
+	if flash_left > 0.0:
+		flash_left -= delta
+		_update_look()
 
 	# progress는 길의 시작점에서부터 걸어온 거리다.
 	progress += current_speed * delta
@@ -84,7 +94,7 @@ func hit_point() -> Vector3:
 func apply_slow(factor: float, duration: float) -> void:
 	slow_factor = factor
 	slow_left = duration
-	body.material_override = SLOW_MATERIAL
+	_update_look()
 
 
 func is_slowed() -> bool:
@@ -102,3 +112,18 @@ func take_damage(amount: int) -> void:
 	if health <= 0:
 		died.emit(reward)
 		queue_free()
+		return
+	flash_left = FLASH_TIME
+	_update_look()
+
+
+# 지금 상태에 맞는 색과 크기를 몸에 입힌다. 번쩍임이 감속의 파란색보다 먼저다.
+func _update_look() -> void:
+	var flash := maxf(flash_left / FLASH_TIME, 0.0)
+	visual.scale = Vector3.ONE * body_scale * (1.0 + FLASH_SCALE * flash)
+	if flash > 0.0:
+		body.material_override = flash_material
+	elif is_slowed():
+		body.material_override = SLOW_MATERIAL
+	else:
+		body.material_override = normal_material

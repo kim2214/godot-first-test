@@ -4,6 +4,8 @@ extends Node3D
 
 # 카메라가 아래를 내려다보는 각도.
 const PITCH := deg_to_rad(-60.0)
+# 흔들림이 잦아드는 빠르기(초당 미터).
+const SHAKE_FADE := 1.2
 
 ## 화면을 옮기는 속도(초당 미터).
 @export var pan_speed := 15.0
@@ -18,6 +20,9 @@ const PITCH := deg_to_rad(-60.0)
 ## 시작할 때의 거리.
 @export var distance := 30.0
 
+# 지금 화면이 흔들리는 폭(미터). 0이면 흔들리지 않는다.
+var shake_amount := 0.0
+
 @onready var camera: Camera3D = $Camera3D
 
 
@@ -31,6 +36,16 @@ func _process(delta: float) -> void:
 	var input := _read_move_input()
 	position.x = clampf(position.x + input.x * pan_speed * delta, -pan_limit, pan_limit)
 	position.z = clampf(position.z + input.y * pan_speed * delta, -pan_limit, pan_limit)
+
+	# 카메라의 위치는 그대로 두고 화면만 아무 방향으로 조금씩 밀어서 흔든다.
+	shake_amount = maxf(shake_amount - SHAKE_FADE * delta, 0.0)
+	camera.h_offset = randf_range(-shake_amount, shake_amount)
+	camera.v_offset = randf_range(-shake_amount, shake_amount)
+
+
+## 화면을 흔든다. amount는 흔들리는 폭(미터)이고, 저절로 잦아든다.
+func shake(amount: float) -> void:
+	shake_amount = maxf(shake_amount, amount)
 
 
 func _unhandled_input(event: InputEvent) -> void:
