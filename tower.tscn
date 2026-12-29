@@ -62,6 +62,7 @@ top_level = true
 mesh = SubResource("beam_mesh")
 
 [node name="ShotSound" type="AudioStreamPlayer" parent="."]
+bus = &"SFX"
 
 [node name="Blast" type="MeshInstance3D" parent="."]
 top_level = true

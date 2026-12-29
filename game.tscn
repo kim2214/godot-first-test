@@ -7,6 +7,7 @@
 [ext_resource type="AudioStream" path="res://coin.wav" id="5_coin"]
 [ext_resource type="Script" path="res://builder.gd" id="6_builder"]
 [ext_resource type="Script" path="res://controls.gd" id="7_controls"]
+[ext_resource type="PackedScene" path="res://sound_panel.tscn" id="8_sound"]
 [ext_resource type="AudioStream" path="res://build.wav" id="s_build"]
 [ext_resource type="AudioStream" path="res://upgrade.wav" id="s_upgrade"]
 [ext_resource type="AudioStream" path="res://sell.wav" id="s_sell"]
@@ -69,33 +70,41 @@ wait_time = 1.5
 
 [node name="HitSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("4_hit")
+bus = &"SFX"
 
 [node name="KillSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("5_coin")
+bus = &"SFX"
 
 [node name="BuildSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("s_build")
 volume_db = -6.0
+bus = &"SFX"
 
 [node name="UpgradeSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("s_upgrade")
 volume_db = -6.0
+bus = &"SFX"
 
 [node name="SellSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("s_sell")
 volume_db = -6.0
+bus = &"SFX"
 
 [node name="WaveSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("s_wave_start")
 volume_db = -8.0
+bus = &"SFX"
 
 [node name="WinSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("s_win")
 volume_db = -4.0
+bus = &"SFX"
 
 [node name="LoseSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("s_lose")
 volume_db = -4.0
+bus = &"SFX"
 
 [node name="Builder" type="Node3D" parent="." node_paths=PackedStringArray("enemy_path")]
 script = ExtResource("6_builder")
@@ -221,6 +230,31 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 20
 text = "속도 ×1 (F)"
 
+[node name="SoundButton" type="Button" parent="HUD"]
+process_mode = 3
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -144.0
+offset_top = 68.0
+offset_right = -16.0
+offset_bottom = 112.0
+grow_horizontal = 0
+focus_mode = 0
+theme_override_font_sizes/font_size = 20
+text = "소리 설정"
+
+[node name="SoundPanel" parent="HUD" node_paths=PackedStringArray("toggle_button") instance=ExtResource("8_sound")]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -346.0
+offset_top = 122.0
+offset_right = -16.0
+offset_bottom = 230.0
+grow_horizontal = 0
+toggle_button = NodePath("../SoundButton")
+
 [node name="PauseLabel" type="Label" parent="HUD"]
 visible = false
 anchors_preset = 15
@@ -243,4 +277,4 @@ offset_right = 1100.0
 offset_bottom = -16.0
 grow_vertical = 0
 theme_override_font_sizes/font_size = 18
-text = "설치: 좌클릭    타워: 1 · 2 · 3    웨이브 시작: Space    일시정지: P    2배속: F    이동: WASD    줌: 휠    다시 시작: R    타이틀: T"
+text = "설치: 좌클릭    타워: 1 · 2 · 3    웨이브 시작: Space    일시정지: P    2배속: F    음소거: M    이동: WASD    줌: 휠    다시 시작: R    타이틀: T"

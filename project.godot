@@ -15,6 +15,10 @@ run/main_scene="res://title.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
+[autoload]
+
+Sound="*res://sound.gd"
+
 [display]
 
 window/stretch/mode="canvas_items"
