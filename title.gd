@@ -14,6 +14,8 @@ func _ready() -> void:
 	for map_id in Maps.MAPS:
 		_add_map_button(Maps.MAPS[map_id])
 	quit_button.pressed.connect(_on_quit_pressed)
+	# 웹 브라우저에서는 게임이 스스로 창을 닫을 수 없으므로 종료 버튼을 숨긴다.
+	quit_button.visible = not OS.has_feature("web")
 	# 포커스를 주면 화살표로 맵을 옮겨 고르고 Enter나 Space로 바로 시작할 수 있다.
 	map_buttons.get_child(0).grab_focus()
 

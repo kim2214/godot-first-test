@@ -48,6 +48,10 @@ const ENDLESS_HEALTH_GROWTH := 1.2
 const ENDLESS_INTERVAL_STEP := 0.03
 const ENDLESS_INTERVAL_MIN := 0.4
 
+# 웹에서 쓰는 호환 렌더러는 같은 조명도 훨씬 밝게 그린다. 데스크톱과 색이 비슷해지도록 낮춘 값.
+const COMPAT_SUN_ENERGY := 0.6
+const COMPAT_SKY_ENERGY := 0.4
+
 ## 이 씬이 어느 맵인지. maps.gd에 적은 이름과 같아야 한다.
 @export var map_id := "zigzag"
 
@@ -104,10 +108,21 @@ func _ready() -> void:
 	map_label.text = "맵: %s" % Maps.MAPS[map_id]["name"]
 	_create_tower_buttons()
 	builder.selection_changed.connect(_update_hud)
+	_adjust_light()
 	message_label.hide()
 	endless_button.hide()
 	endless_button.pressed.connect(_continue_endless)
 	_update_hud()
+
+
+# 호환 렌더러(웹)에서만 조명을 낮춘다.
+func _adjust_light() -> void:
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return
+	$DirectionalLight3D.light_energy = COMPAT_SUN_ENERGY
+	var environment: Environment = $WorldEnvironment.environment
+	environment.ambient_light_energy = COMPAT_SKY_ENERGY
+	environment.background_energy_multiplier = COMPAT_SKY_ENERGY
 
 
 # 타워 종류마다 버튼을 하나씩 만든다. 누르면 숫자 키를 누른 것과 똑같이 그 종류를 고른다.

@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# 내보낸 파일 (.gdignore는 Godot이 이 폴더를 프로젝트로 읽지 않게 한다)
+/build/*
+!/build/.gdignore
