@@ -2,34 +2,55 @@ class_name Enemy
 extends PathFollow3D
 ## 길(Path3D)을 따라 걷는 적.
 ## PathFollow3D는 부모 Path3D의 곡선 위에서만 움직이므로, 반드시 Path3D의 자식으로 넣어야 한다.
+## 적의 종류는 인스펙터 값으로 정한다. enemy.tscn이 기본 적이고,
+## enemy_fast.tscn / enemy_tank.tscn / enemy_boss.tscn은 이 씬을 상속해서 값만 바꾼 것이다.
 
-## 길 끝(지켜야 하는 곳)에 도착했을 때 알린다. 생명을 깎는 처리는 game.gd가 한다.
-signal reached_goal
-## 체력이 다 떨어져 쓰러졌을 때 알린다.
-signal died
+## 길 끝(지켜야 하는 곳)에 도착했을 때 알린다. lives_cost만큼 생명을 깎는 처리는 game.gd가 한다.
+signal reached_goal(lives_cost: int)
+## 체력이 다 떨어져 쓰러졌을 때 알린다. reward만큼 골드를 주는 처리는 game.gd가 한다.
+signal died(reward: int)
 
 # 느려진 동안 몸에 씌우는 파란 재질. 모든 적이 하나를 같이 쓴다.
 const SLOW_MATERIAL := preload("res://enemy_slow_material.tres")
+# 크기가 1일 때 체력 막대가 떠 있는 높이.
+const HEALTH_BAR_HEIGHT := 1.7
 
 ## 걷는 속도(초당 미터).
 @export var speed := 3.0
-## 최대 체력.
+## 최대 체력. 웨이브가 뒤로 갈수록 game.gd가 이 값에 배율을 곱한다.
 @export var max_health := 5
+## 쓰러뜨렸을 때 주는 골드.
+@export var reward := 5
+## 도착점에 닿았을 때 깎는 생명.
+@export var lives_cost := 1
+## 몸의 색.
+@export var body_color := Color(0.8, 0.3, 0.3)
+## 몸의 크기 배율.
+@export var body_scale := 1.0
 
 var health := 0
 # 느려진 상태가 끝나기까지 남은 시간(초)과, 그동안 속도에 곱하는 값.
 var slow_left := 0.0
 var slow_factor := 1.0
 
+@onready var visual: Node3D = $Visual
+@onready var body: MeshInstance3D = $Visual/Body
 @onready var health_bar: MeshInstance3D = $HealthBar
 @onready var hitbox: Area3D = $Hitbox
-@onready var body: MeshInstance3D = $Body
 
 
 func _ready() -> void:
 	health = max_health
 	# 폭발 타워가 주변의 적을 찾을 수 있도록 그룹에 넣는다.
 	add_to_group("enemies")
+
+	# 종류에 맞는 색과 크기를 입힌다.
+	var material := StandardMaterial3D.new()
+	material.albedo_color = body_color
+	body.set_surface_override_material(0, material)
+	visual.scale = Vector3.ONE * body_scale
+	health_bar.position.y = HEALTH_BAR_HEIGHT * body_scale
+
 	# 체력 막대는 한 번이라도 맞은 뒤에만 보여 준다.
 	health_bar.hide()
 
@@ -49,7 +70,7 @@ func _process(delta: float) -> void:
 	health_bar.global_rotation = Vector3.ZERO
 	# progress_ratio는 0(시작)~1(끝) 사이의 값이다.
 	if progress_ratio >= 1.0:
-		reached_goal.emit()
+		reached_goal.emit(lives_cost)
 		queue_free()
 
 
@@ -62,6 +83,7 @@ func hit_point() -> Vector3:
 func apply_slow(factor: float, duration: float) -> void:
 	slow_factor = factor
 	slow_left = duration
+	# material_override는 위에서 입힌 종류별 색보다 먼저 적용된다.
 	body.material_override = SLOW_MATERIAL
 
 
@@ -78,5 +100,5 @@ func take_damage(amount: int) -> void:
 	health_bar.show()
 	health_bar.scale.x = maxf(float(health) / max_health, 0.0)
 	if health <= 0:
-		died.emit()
+		died.emit(reward)
 		queue_free()

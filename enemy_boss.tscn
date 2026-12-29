@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://enemy.tscn" id="1_base"]
+
+[node name="EnemyBoss" instance=ExtResource("1_base")]
+speed = 1.8
+max_health = 70
+reward = 60
+lives_cost = 10
+body_color = Color(0.25, 0.1, 0.15, 1)
+body_scale = 2.4

@@ -101,13 +101,13 @@ offset_top = 92.0
 offset_right = 320.0
 offset_bottom = 132.0
 theme_override_font_sizes/font_size = 28
-text = "웨이브: 0 / 6"
+text = "웨이브: 0 / 8"
 
 [node name="StatusLabel" type="Label" parent="HUD"]
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 16.0
-offset_bottom = 56.0
+offset_bottom = 90.0
 grow_horizontal = 2
 theme_override_font_sizes/font_size = 26
 text = "다음 웨이브까지 10초"
@@ -127,8 +127,8 @@ vertical_alignment = 1
 [node name="HoverLabel" type="Label" parent="HUD"]
 anchors_preset = 10
 anchor_right = 1.0
-offset_top = 54.0
-offset_bottom = 90.0
+offset_top = 92.0
+offset_bottom = 128.0
 grow_horizontal = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.5, 1)
 theme_override_font_sizes/font_size = 22

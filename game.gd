@@ -1,34 +1,44 @@
 extends Node3D
 
 const Records := preload("res://records.gd")
-const ENEMY_SCENE := preload("res://enemy.tscn")
+# 적의 종류. 웨이브 목록에서는 여기의 이름("normal" 등)으로 가리킨다.
+const ENEMY_SCENES := {
+	"normal": preload("res://enemy.tscn"),
+	"fast": preload("res://enemy_fast.tscn"),
+	"tank": preload("res://enemy_tank.tscn"),
+	"boss": preload("res://enemy_boss.tscn"),
+}
+# 화면에 보여 줄 종류 이름.
+const ENEMY_NAMES := {"normal": "기본", "fast": "빠름", "tank": "단단함", "boss": "보스"}
 const TITLE_SCENE := "res://title.tscn"
 const START_LIVES := 20
 const START_GOLD := 100
-# 적 한 마리를 잡았을 때 받는 골드.
-const KILL_REWARD := 5
 # 첫 웨이브가 시작되기 전에 타워를 놓을 시간(초).
 const FIRST_WAVE_DELAY := 10.0
 # 웨이브와 웨이브 사이에 쉬는 시간(초).
 const WAVE_BREAK := 6.0
 
 # 웨이브 목록. 줄을 추가하면 웨이브가 늘어난다.
-# count: 적의 수, interval: 나오는 간격(초), health: 적의 체력, speed: 걷는 속도
+# interval: 적이 나오는 간격(초)
+# health_scale: 적의 체력에 곱하는 배율. 뒤로 갈수록 키운다.
+# spawns: [종류, 수]를 나오는 순서대로 적는다.
 const WAVES: Array[Dictionary] = [
-	{"count": 8, "interval": 1.5, "health": 5, "speed": 3.0},
-	{"count": 12, "interval": 1.2, "health": 6, "speed": 3.0},
-	{"count": 15, "interval": 1.0, "health": 8, "speed": 3.0},
-	{"count": 18, "interval": 0.9, "health": 10, "speed": 3.5},
-	{"count": 22, "interval": 0.8, "health": 13, "speed": 3.5},
-	{"count": 30, "interval": 0.7, "health": 16, "speed": 4.0},
+	{"interval": 1.5, "health_scale": 1.0, "spawns": [["normal", 8]]},
+	{"interval": 1.2, "health_scale": 1.2, "spawns": [["normal", 8], ["fast", 5]]},
+	{"interval": 1.1, "health_scale": 1.5, "spawns": [["normal", 10], ["tank", 3]]},
+	{"interval": 0.9, "health_scale": 1.8, "spawns": [["fast", 12], ["normal", 8]]},
+	{"interval": 0.9, "health_scale": 2.2, "spawns": [["tank", 6], ["normal", 12]]},
+	{"interval": 0.8, "health_scale": 2.6, "spawns": [["fast", 10], ["tank", 6], ["normal", 10]]},
+	{"interval": 0.7, "health_scale": 3.0, "spawns": [["normal", 14], ["tank", 8], ["fast", 10]]},
+	{"interval": 0.8, "health_scale": 3.4, "spawns": [["normal", 15], ["tank", 5], ["boss", 1]]},
 ]
 
 var lives := START_LIVES
 var gold := START_GOLD
 # 지금 진행 중인(또는 방금 끝난) 웨이브의 번호. 0부터 세고, 시작 전에는 -1이다.
 var wave_index := -1
-# 이번 웨이브에서 아직 나오지 않은 적의 수.
-var to_spawn := 0
+# 이번 웨이브에서 아직 나오지 않은 적의 종류를 나올 순서대로 담아 둔다.
+var spawn_queue: Array[String] = []
 # 지금 맵 위에 살아 있는 적의 수.
 var enemies_alive := 0
 # 다음 웨이브까지 남은 시간. 0 이하면 웨이브가 진행 중이라는 뜻이다.
@@ -87,7 +97,11 @@ func _start_wave() -> void:
 	countdown_left = 0.0
 	wave_index += 1
 	var wave := WAVES[wave_index]
-	to_spawn = wave["count"]
+	# [종류, 수] 목록을 한 마리씩 풀어서 줄을 세운다.
+	spawn_queue.clear()
+	for spawn in wave["spawns"]:
+		for i in spawn[1]:
+			spawn_queue.append(spawn[0])
 	spawn_timer.wait_time = wave["interval"]
 	spawn_timer.start()
 	_spawn_enemy()
@@ -95,39 +109,38 @@ func _start_wave() -> void:
 
 func _spawn_enemy() -> void:
 	var wave := WAVES[wave_index]
-	var enemy: Enemy = ENEMY_SCENE.instantiate()
-	enemy.max_health = wave["health"]
-	enemy.speed = wave["speed"]
+	var type: String = spawn_queue.pop_front()
+	var enemy: Enemy = ENEMY_SCENES[type].instantiate()
+	enemy.max_health = roundi(enemy.max_health * wave["health_scale"])
 	enemy.reached_goal.connect(_on_enemy_reached_goal)
 	enemy.died.connect(_on_enemy_died)
 	# 길의 자식으로 넣으면 길의 시작점에서부터 걷기 시작한다.
 	enemy_path.add_child(enemy)
 
 	enemies_alive += 1
-	to_spawn -= 1
-	if to_spawn <= 0:
+	if spawn_queue.is_empty():
 		spawn_timer.stop()
 	_update_hud()
 
 
-func _on_enemy_reached_goal() -> void:
-	lives = maxi(lives - 1, 0)
+func _on_enemy_reached_goal(lives_cost: int) -> void:
+	lives = maxi(lives - lives_cost, 0)
 	hit_sound.play()
 	if lives <= 0:
 		_finish(false)
 	_on_enemy_gone()
 
 
-func _on_enemy_died() -> void:
+func _on_enemy_died(reward: int) -> void:
 	kill_sound.play()
-	gold += KILL_REWARD
+	gold += reward
 	_on_enemy_gone()
 
 
 # 적이 쓰러졌거나 도착해서 맵에서 사라졌을 때: 웨이브가 끝났는지 살핀다.
 func _on_enemy_gone() -> void:
 	enemies_alive -= 1
-	if not finished and to_spawn <= 0 and enemies_alive <= 0:
+	if not finished and spawn_queue.is_empty() and enemies_alive <= 0:
 		if wave_index >= WAVES.size() - 1:
 			_finish(true)
 		else:
@@ -194,6 +207,14 @@ func _update_hud() -> void:
 	if finished:
 		status_label.text = ""
 	elif countdown_left > 0.0:
-		status_label.text = "다음 웨이브까지 %d초  (Space: 바로 시작)" % ceili(countdown_left)
+		status_label.text = "다음 웨이브까지 %d초  (Space: 바로 시작)\n%s" % [ceili(countdown_left), _describe_wave(wave_index + 1)]
 	else:
-		status_label.text = "남은 적: %d" % (to_spawn + enemies_alive)
+		status_label.text = "남은 적: %d" % (spawn_queue.size() + enemies_alive)
+
+
+# 그 웨이브에 어떤 적이 몇 마리 나오는지 한 줄로 알려 준다. 예: "기본 8 · 빠름 5"
+func _describe_wave(index: int) -> String:
+	var parts: Array[String] = []
+	for spawn in WAVES[index]["spawns"]:
+		parts.append("%s %d" % [ENEMY_NAMES[spawn[0]], spawn[1]])
+	return " · ".join(parts)
