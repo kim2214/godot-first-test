@@ -5,12 +5,12 @@ extends Node3D
 ## 숫자 키 1, 2, 3으로 세울 타워의 종류를 고른다.
 ## 골드는 game.gd가 관리한다. 여기서는 gold 값만 보고 설치 가능 여부를 정한다.
 
-## 타워를 하나 세웠을 때 알린다. game.gd가 이 신호를 받고 골드를 깎는다.
-signal tower_built(cost: int)
+## 타워를 하나 세웠을 때 알린다. at은 그 칸의 가운데다. game.gd가 이 신호를 받고 골드를 깎는다.
+signal tower_built(cost: int, at: Vector3)
 ## 타워를 한 단계 올렸을 때 알린다. game.gd가 골드를 깎는다.
-signal tower_upgraded(cost: int)
+signal tower_upgraded(cost: int, at: Vector3)
 ## 타워를 팔았을 때 알린다. game.gd가 골드를 돌려준다.
-signal tower_sold(refund: int)
+signal tower_sold(refund: int, at: Vector3)
 ## 마우스를 올린 타워가 바뀌었거나 그 타워의 상태가 바뀌었을 때 알린다.
 signal hover_changed
 ## 고른 타워 종류가 바뀌었을 때 알린다.
@@ -28,6 +28,11 @@ const MAX_CELL := 7
 # 길 가장자리에서 이만큼은 떨어져야 설치할 수 있다.
 const ROAD_MARGIN := 0.8
 const MARKER_HEIGHT := 0.04
+# 칸 표시를 띄우는 높이. 미리보기 타워의 받침에 가리지 않게 그보다 조금 높게 둔다.
+const MARKER_Y := 0.27
+# 바닥에 그리는 칸 선의 굵기와 색.
+const GRID_LINE_WIDTH := 0.06
+const GRID_COLOR := Color(0.0, 0.0, 0.0, 0.24)
 const COLOR_OK := Color(0.3, 0.9, 0.4, 0.55)
 const COLOR_BLOCKED := Color(0.95, 0.3, 0.3, 0.55)
 
@@ -53,6 +58,7 @@ var marker_material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
+	_create_grid()
 	# 미리보기용 타워: 모양과 사거리만 보여 주고, 적을 쏘지는 않는다.
 	for scene in TOWER_SCENES:
 		var ghost: Node3D = scene.instantiate()
@@ -72,6 +78,29 @@ func _ready() -> void:
 	marker.mesh = mesh
 	add_child(marker)
 	marker.hide()
+
+
+# 몇 칸인지 셀 수 있도록 바닥에 칸의 경계선을 그린다. 길보다 낮아서 길 위에는 보이지 않는다.
+func _create_grid() -> void:
+	var material := StandardMaterial3D.new()
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.albedo_color = GRID_COLOR
+	var edge := (MAX_CELL + 0.5) * CELL_SIZE
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(GRID_LINE_WIDTH, edge * 2.0)
+	mesh.material = material
+
+	# 칸이 n개면 경계선은 n + 1개다. 세로줄을 놓고, 같은 것을 90도 돌려 가로줄로 쓴다.
+	for i in MAX_CELL * 2 + 2:
+		var offset := -edge + i * CELL_SIZE
+		for vertical in [true, false]:
+			var line := MeshInstance3D.new()
+			line.mesh = mesh
+			line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			line.position = Vector3(offset, 0.02, 0.0) if vertical else Vector3(0.0, 0.02, offset)
+			line.rotation.y = 0.0 if vertical else PI / 2.0
+			add_child(line)
 
 
 func _process(_delta: float) -> void:
@@ -96,7 +125,7 @@ func _process(_delta: float) -> void:
 	var center := _cell_center(hovered_cell)
 	ghosts[selected].position = center
 	ghosts[selected].show()
-	marker.position = center + Vector3.UP * 0.14
+	marker.position = center + Vector3.UP * MARKER_Y
 	marker_material.albedo_color = COLOR_OK if _can_build(hovered_cell) else COLOR_BLOCKED
 	marker.show()
 
@@ -157,7 +186,7 @@ func _build(cell: Vector2i) -> void:
 	tower.position = _cell_center(cell)
 	add_child(tower)
 	towers[cell] = tower
-	tower_built.emit(tower.cost)
+	tower_built.emit(tower.cost, tower.position)
 
 
 # 그 칸의 타워를 한 단계 올린다. 최고 단계이거나 골드가 모자라면 아무 일도 없다.
@@ -167,7 +196,7 @@ func _upgrade(cell: Vector2i) -> void:
 		return
 	var upgrade_cost: int = tower.upgrade_cost()
 	tower.upgrade()
-	tower_upgraded.emit(upgrade_cost)
+	tower_upgraded.emit(upgrade_cost, tower.position)
 	hover_changed.emit()
 
 
@@ -179,7 +208,7 @@ func _sell(cell: Vector2i) -> void:
 	if tower == hovered_tower:
 		hovered_tower = null
 	tower.queue_free()
-	tower_sold.emit(refund)
+	tower_sold.emit(refund, tower.position)
 	hover_changed.emit()
 
 

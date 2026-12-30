@@ -2,6 +2,7 @@ extends Node3D
 
 const Records := preload("res://records.gd")
 const Maps := preload("res://maps.gd")
+const GOLD_POPUP := preload("res://gold_popup.tscn")
 const DEATH_EFFECT := preload("res://death_effect.tscn")
 # 적의 종류. 웨이브 목록에서는 여기의 이름("normal" 등)으로 가리킨다.
 const ENEMY_SCENES := {
@@ -51,6 +52,9 @@ const ENDLESS_INTERVAL_MIN := 0.4
 # 웹에서 쓰는 호환 렌더러는 같은 조명도 훨씬 밝게 그린다. 데스크톱과 색이 비슷해지도록 낮춘 값.
 const COMPAT_SUN_ENERGY := 0.6
 const COMPAT_SKY_ENERGY := 0.4
+
+# 골드 글자가 뜨기 시작하는 높이(미터).
+const POPUP_HEIGHT := 1.6
 
 ## 이 씬이 어느 맵인지. maps.gd에 적은 이름과 같아야 한다.
 @export var map_id := "zigzag"
@@ -253,7 +257,8 @@ func _on_enemy_died(reward: int, enemy: Enemy) -> void:
 	var effect := DEATH_EFFECT.instantiate()
 	add_child(effect)
 	effect.global_position = enemy.global_position
-	effect.play(enemy.body_color, enemy.body_scale, reward)
+	effect.play(enemy.body_color, enemy.body_scale)
+	_show_gold(reward, enemy.global_position + Vector3.UP * POPUP_HEIGHT * enemy.body_scale)
 	# 생명을 여럿 깎는 적(보스)을 쓰러뜨리면 화면도 흔든다.
 	if enemy.lives_cost > 1:
 		camera_rig.shake(SHAKE_BIG)
@@ -276,21 +281,32 @@ func _on_enemy_gone() -> void:
 	_update_hud()
 
 
-func _on_tower_built(cost: int) -> void:
+# 골드가 늘거나(양수) 준(음수) 만큼을 그 자리에 글자로 띄운다.
+func _show_gold(amount: int, at: Vector3) -> void:
+	var popup := GOLD_POPUP.instantiate()
+	add_child(popup)
+	popup.global_position = at
+	popup.play(amount)
+
+
+func _on_tower_built(cost: int, at: Vector3) -> void:
 	build_sound.play()
 	gold -= cost
+	_show_gold(-cost, at + Vector3.UP * POPUP_HEIGHT)
 	_update_hud()
 
 
-func _on_tower_upgraded(cost: int) -> void:
+func _on_tower_upgraded(cost: int, at: Vector3) -> void:
 	upgrade_sound.play()
 	gold -= cost
+	_show_gold(-cost, at + Vector3.UP * POPUP_HEIGHT)
 	_update_hud()
 
 
-func _on_tower_sold(refund: int) -> void:
+func _on_tower_sold(refund: int, at: Vector3) -> void:
 	sell_sound.play()
 	gold += refund
+	_show_gold(refund, at + Vector3.UP * POPUP_HEIGHT)
 	_update_hud()
 
 

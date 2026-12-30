@@ -6,6 +6,10 @@
 [sub_resource type="StandardMaterial3D" id="base_mat"]
 albedo_color = Color(0.45, 0.5, 0.6, 1)
 
+[sub_resource type="BoxMesh" id="foundation_mesh"]
+material = SubResource("base_mat")
+size = Vector3(1.94, 0.24, 1.94)
+
 [sub_resource type="CylinderMesh" id="base_mesh"]
 material = SubResource("base_mat")
 top_radius = 0.55
@@ -39,6 +43,10 @@ albedo_color = Color(0.3, 0.6, 1, 0.12)
 [node name="Tower" type="Node3D"]
 script = ExtResource("1_script")
 shot_sound = ExtResource("2_shot")
+
+[node name="Foundation" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("foundation_mesh")
 
 [node name="Base" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
